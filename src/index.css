@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    background-color: #02070f;
+    color: #e2f1ff;
+    font-family: 'Rajdhani', sans-serif;
+    overflow-x: hidden;
+  }
+}
+
+.font-orbitron {
+  font-family: 'Orbitron', monospace, sans-serif;
+}
+
+.font-mono-code {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* TRON grid floor effect */
+.tron-grid-floor {
+  background-image: 
+    linear-gradient(to right, rgba(0, 255, 255, 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 255, 255, 0.12) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.tron-glow-cyan {
+  filter: drop-shadow(0 0 12px rgba(0, 255, 255, 0.65));
+}
+
+.tron-glow-amber {
+  filter: drop-shadow(0 0 12px rgba(255, 170, 0, 0.65));
+}
+
+.tron-glow-green {
+  filter: drop-shadow(0 0 12px rgba(0, 255, 128, 0.65));
+}
+
+.tron-glow-magenta {
+  filter: drop-shadow(0 0 12px rgba(255, 0, 128, 0.65));
+}
+
+/* Subtle CRT scanline effect */
+.tron-scanlines {
+  background: linear-gradient(
+    rgba(18, 16, 16, 0) 50%, 
+    rgba(0, 0, 0, 0.25) 50%
+  ), linear-gradient(
+    90deg,
+    rgba(255, 0, 0, 0.03),
+    rgba(0, 255, 0, 0.01),
+    rgba(0, 0, 255, 0.03)
+  );
+  background-size: 100% 4px, 6px 100%;
+  pointer-events: none;
+}

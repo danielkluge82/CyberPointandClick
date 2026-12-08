@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+  <defs>
+    <radialGradient id="bg-glow" cx="50%" cy="50%" r="60%">
+      <stop offset="0%" stop-color="#0a1622" />
+      <stop offset="100%" stop-color="#020408" />
+    </radialGradient>
+    <filter id="neon-cyan" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3.5" result="blur1" />
+      <feGaussianBlur stdDeviation="9" result="blur2" />
+      <feMerge>
+        <feMergeNode in="blur2" />
+        <feMergeNode in="blur1" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+    <filter id="neon-magenta" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="2.5" result="blur1" />
+      <feGaussianBlur stdDeviation="7" result="blur2" />
+      <feMerge>
+        <feMergeNode in="blur2" />
+        <feMergeNode in="blur1" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+    <filter id="eye-glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="5" result="blur1" />
+      <feGaussianBlur stdDeviation="14" result="blur2" />
+      <feMerge>
+        <feMergeNode in="blur2" />
+        <feMergeNode in="blur1" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+    <radialGradient id="floor-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#00f3ff" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#00f3ff" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#bg-glow)" />
+  <polygon points="400,720 660,570 400,420 140,570" fill="url(#floor-glow)" />
+  <g id="isometric-side-box">
+    <polygon points="430,220 590,312 590,512 430,420" fill="#03050a" />
+    <polygon points="240,330 430,220 430,420 240,530" fill="#020306" />
+    <polygon points="240,530 430,420 590,512 400,622" fill="#04070e" />
+    <line x1="430" y1="220" x2="430" y2="420" stroke="#00f3ff" stroke-width="1" stroke-opacity="0.2" />
+    <polygon points="430,220 590,312 400,422 240,330" fill="#101a29" stroke="#00f3ff" stroke-width="2.5" stroke-linejoin="round" filter="url(#neon-cyan)" />
+    <polygon points="400,422 590,312 590,512 400,622" fill="#0c1420" stroke="#00f3ff" stroke-width="2.5" stroke-linejoin="round" filter="url(#neon-cyan)" />
+    <polyline points="430,255 495,292 435,327 460,342" fill="none" stroke="#ff007f" stroke-width="1.8" filter="url(#neon-magenta)" />
+    <circle cx="460" cy="342" r="3" fill="#ff007f" filter="url(#neon-magenta)" />
+    <polyline points="325,315 385,350 355,368" fill="none" stroke="#00f3ff" stroke-width="1.5" opacity="0.75" />
+    <polyline points="565,365 510,397 510,475 465,501" fill="none" stroke="#00f3ff" stroke-width="1.8" filter="url(#neon-cyan)" />
+    <circle cx="465" cy="501" r="3.2" fill="#00f3ff" filter="url(#neon-cyan)" />
+    <polyline points="565,480 520,506 520,545" fill="none" stroke="#ff007f" stroke-width="1.5" opacity="0.75" />
+    <line x1="425" y1="585" x2="465" y2="562" stroke="#ff007f" stroke-width="2" filter="url(#neon-magenta)" />
+    <line x1="475" y1="556" x2="490" y2="547" stroke="#ff007f" stroke-width="2" filter="url(#neon-magenta)" />
+    <g id="person-eyes" filter="url(#eye-glow)">
+      <path d="M 326,454 Q 337,449 346,458 Q 336,462 326,454 Z" fill="#00f3ff" transform="translate(-3.3, 7.71)" />
+      <circle cx="335" cy="464" r="1.9" fill="#ffffff" />
+      <path d="M 358,472 Q 369,467 378,476 Q 368,480 358,472 Z" fill="#00f3ff" />
+      <circle cx="368" cy="473" r="1.9" fill="#ffffff" />
+    </g>
+    <polygon points="240,330 400,422 375,355 215,263" fill="#132033" stroke="#00f3ff" stroke-width="2.5" stroke-linejoin="round" filter="url(#neon-cyan)" />
+    <polygon points="400,422 400,622 455,645 455,445" fill="#0f1928" stroke="#00f3ff" stroke-width="2.5" stroke-linejoin="round" filter="url(#neon-cyan)" />
+    <polygon points="240,330 240,530 185,508 185,308" fill="#0a111a" stroke="#00f3ff" stroke-width="2.5" stroke-linejoin="round" filter="url(#neon-cyan)" />
+    <polygon points="240,530 400,622 345,655 185,563" fill="#101a29" stroke="#00f3ff" stroke-width="2.5" stroke-linejoin="round" filter="url(#neon-cyan)" />
+  </g>
+</svg>

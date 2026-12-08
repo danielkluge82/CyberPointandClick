@@ -1,0 +1,101 @@
+<svg xmlns="http://w3.org" viewBox="0 0 800 500" width="100%" height="100%">
+  <defs>
+    <!-- Neon-Glow-Effekte -->
+    <filter id="glow-cyan" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+    <filter id="glow-magenta" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+    
+    <!-- Boden-Raster (Cyberpunk Grid) -->
+    <pattern id="cyber-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#00f3ff" stroke-width="0.5" stroke-opacity="0.2" />
+    </pattern>
+  </defs>
+
+  <!-- Dunkler Hintergrund -->
+  <rect width="800" height="500" fill="#050711" />
+  <rect width="800" height="500" fill="url(#cyber-grid)" />
+
+  <!-- Perspektivische Bodenlinie -->
+  <line x1="50" y1="415" x2="750" y2="415" stroke="#ff007f" stroke-width="2" filter="url(#glow-magenta)" opacity="0.6" />
+
+  <!-- Hauptgruppe: Foodtruck -->
+  <g stroke-linecap="round" stroke-linejoin="round" fill="none">
+
+    <!-- Fahrzeugkörper (Hauptrahmen in Cyan) -->
+    <g stroke="#00f3ff" stroke-width="3.5" filter="url(#glow-cyan)">
+      <!-- Linke Rückwand & Dachlinie -->
+      <polyline points="110,375 110,165 510,105 635,125" />
+      
+      <!-- Frontpartie & Windschutzscheiben-Rahmen -->
+      <polyline points="635,125 660,295 695,315 695,365 565,375" />
+      
+      <!-- Unterboden & Radkästen-Aussparungen -->
+      <line x1="110" y1="375" x2="185" y2="375" />
+      <line x1="275" y1="375" x2="465" y2="375" />
+      
+      <!-- Windschutzscheibe (Doppelfenster) -->
+      <polygon points="525,135 625,148 645,285 535,275" stroke-width="2.5" />
+      <line x1="578" y1="142" x2="592" y2="280" stroke-width="2" />
+      
+      <!-- Kühlergrill & Stoßstange -->
+      <polygon points="545,305 685,318 685,358 555,365" stroke-width="2.5" />
+      
+      <!-- Seitentür (Fahrerkabine) -->
+      <polygon points="415,145 505,132 518,325 465,355 415,355" stroke-width="2.5" />
+      <line x1="415" y1="245" x2="512" y2="238" stroke-width="2" />
+      
+      <!-- Ausgabefenster (Rahmen) -->
+      <polygon points="175,190 385,165 385,275 175,295" stroke-width="2.5" />
+    </g>
+
+    <!-- Akzente, Markise & Scheinwerfer (Magenta-Neon) -->
+    <g stroke="#ff007f" stroke-width="3" filter="url(#glow-magenta)">
+      <!-- Aufgeklappte Verkaufsklappe / Markise -->
+      <polygon points="175,190 385,165 360,205 145,228" fill="#ff007f" fill-opacity="0.1" />
+      <!-- Haltestangen der Klappe -->
+      <line x1="175" y1="235" x2="150" y2="226" stroke-width="2" />
+      <line x1="385" y1="215" x2="358" y2="204" stroke-width="2" />
+
+      <!-- Scheinwerfer vorne -->
+      <rect x="565" y="322" width="32" height="14" rx="2" fill="#ff007f" fill-opacity="0.3" />
+      <rect x="635" y="328" width="32" height="14" rx="2" fill="#ff007f" fill-opacity="0.3" />
+
+      <!-- Neon-Zierstreifen an der Seite -->
+      <line x1="120" y1="330" x2="405" y2="315" stroke-width="2" />
+      
+      <!-- Hologramm-Schild auf dem Dach ("CYBER FOOD") -->
+      <polygon points="220,142 360,122 360,92 220,112" fill="#ff007f" fill-opacity="0.12" stroke-width="2" />
+    </g>
+
+    <!-- Räder im Tron-Lightcycle-Stil -->
+    <!-- Hinterrad -->
+    <g transform="translate(230, 380)">
+      <circle cx="0" cy="0" r="36" fill="#050711" stroke="#00f3ff" stroke-width="4" filter="url(#glow-cyan)" />
+      <circle cx="0" cy="0" r="24" stroke="#ff007f" stroke-width="2.5" filter="url(#glow-magenta)" />
+      <circle cx="0" cy="0" r="8" fill="#00f3ff" />
+    </g>
+
+    <!-- Vorderrad (rechts) -->
+    <g transform="translate(515, 378)">
+      <circle cx="0" cy="0" r="36" fill="#050711" stroke="#00f3ff" stroke-width="4" filter="url(#glow-cyan)" />
+      <circle cx="0" cy="0" r="24" stroke="#ff007f" stroke-width="2.5" filter="url(#glow-magenta)" />
+      <circle cx="0" cy="0" r="8" fill="#00f3ff" />
+    </g>
+
+    <!-- Vorderrad (links, perspektivisch angedeutet) -->
+    <path d="M 632,370 A 28,22 0 0,0 682,366" stroke="#00f3ff" stroke-width="3.5" filter="url(#glow-cyan)" />
+    <path d="M 642,370 A 18,14 0 0,0 672,367" stroke="#ff007f" stroke-width="2" filter="url(#glow-magenta)" />
+
+  </g>
+</svg>

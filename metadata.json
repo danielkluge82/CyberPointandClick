@@ -1,0 +1,6 @@
+{
+  "name": "TRON: Quantum Grid - Physik Adventure",
+  "description": "Ein Point & Click Adventure im TRON SVG-Vektorstil zur Vermittlung von Alltagsphysik mit rotierender 3D-Drahtgitter-Erde und interaktiven physikalischen Phänomenen.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

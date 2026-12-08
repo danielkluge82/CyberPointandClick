@@ -1,0 +1,145 @@
+<svg xmlns="http://w3.org" viewBox="0 0 1000 562" width="100%" height="100%">
+  <defs>
+    <!-- Farbverläufe für Tiefe -->
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#02050c" />
+      <stop offset="100%" stop-color="#0b1d36" />
+    </linearGradient>
+    <linearGradient id="wallL" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#030711" />
+      <stop offset="100%" stop-color="#0a1526" />
+    </linearGradient>
+    <linearGradient id="wallR" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0a1526" />
+      <stop offset="100%" stop-color="#030711" />
+    </linearGradient>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#040812" />
+      <stop offset="100%" stop-color="#070e1c" />
+    </linearGradient>
+    <linearGradient id="ladderGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#00f3ff" />
+      <stop offset="55%" stop-color="#00f3ff" />
+      <stop offset="100%" stop-color="#ff9d00" />
+    </linearGradient>
+    <radialGradient id="mist" cx="50%" cy="62%" r="45%">
+      <stop offset="0%" stop-color="#00f3ff" stop-opacity="0.18" />
+      <stop offset="55%" stop-color="#ff007f" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#02050c" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Neon-Glow-Filter -->
+    <filter id="glow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="3" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- 1. Nachthimmel -->
+  <rect width="1000" height="562" fill="url(#sky)" />
+
+  <!-- 2. Skyline im Hintergrund -->
+  <g fill="#050b17" stroke-width="1.2" filter="url(#glow)">
+    <!-- Linker Turm -->
+    <polygon points="325,195 325,45 385,45 385,25 415,25 415,195" stroke="#00f3ff" opacity="0.6" />
+    <line x1="400" y1="5" x2="400" y2="25" stroke="#ff007f" stroke-width="1.5" />
+    <path d="M340,65 V175 M355,65 V175 M370,65 V175" stroke="#00f3ff" opacity="0.3" />
+
+    <!-- Mittlerer Wolkenkratzer -->
+    <polygon points="435,195 435,15 535,38 535,195" stroke="#ff007f" opacity="0.6" />
+    <rect x="452" y="45" width="22" height="40" stroke="#ff9d00" opacity="0.85" />
+    <path d="M452,100 H515 M452,115 H515 M452,130 H515" stroke="#ff007f" opacity="0.35" />
+
+    <!-- Rechter Turm -->
+    <rect x="555" y="30" width="75" height="165" stroke="#00f3ff" opacity="0.55" />
+    <line x1="575" y1="45" x2="575" y2="180" stroke="#ff9d00" opacity="0.7" />
+    
+    <!-- Weiteres Hochhaus weiter rechts hinter dem Dach -->
+    <rect x="655" y="10" width="90" height="185" stroke="#ff007f" opacity="0.4" />
+    <line x1="680" y1="30" x2="680" y2="140" stroke="#00f3ff" opacity="0.4" />
+  </g>
+
+  <!-- 3. Sackgassen-Mauer hinten -->
+  <rect x="300" y="195" width="400" height="225" fill="#07101f" stroke="#00f3ff" stroke-width="2" />
+  <path d="M300,182 H700 M330,182 V195 M370,182 V195 M410,182 V195 M450,182 V195 M490,182 V195 M530,182 V195 M570,182 V195 M610,182 V195 M650,182 V195" stroke="#00f3ff" stroke-width="1.5" opacity="0.7" filter="url(#glow)" />
+  
+  <!-- Lüftungsschacht an der Rückwand -->
+  <g stroke="#1b365d" stroke-width="2" fill="#040812">
+    <rect x="355" y="275" width="75" height="50" />
+    <path d="M362,288 H423 M362,300 H423 M362,312 H423" />
+    <circle cx="442" cy="285" r="3" fill="#ff9d00" stroke="none" filter="url(#glow)" />
+  </g>
+
+  <!-- 4. Boden mit dezenten perspektivischen Linien -->
+  <polygon points="0,562 300,420 700,420 1000,562" fill="url(#ground)" />
+  <polygon points="0,562 300,420 322,420 75,562" fill="#091324" />
+  <polygon points="1000,562 700,420 678,420 925,562" fill="#091324" />
+  <path d="M75,562 L322,420 M925,562 L678,420" stroke="#00f3ff" stroke-width="1" opacity="0.45" />
+  <path d="M280,562 L410,420 M500,562 V420 M720,562 L590,420 M240,450 H760 M160,490 H840 M60,535 H940" stroke="#00f3ff" stroke-width="1" opacity="0.22" />
+
+  <!-- Dezenter Nebel-Glow -->
+  <rect x="200" y="180" width="600" height="320" fill="url(#mist)" />
+
+  <!-- 5. Linke Häuserwand (hoch) -->
+  <polygon points="0,0 300,130 300,420 0,562" fill="url(#wallL)" />
+  <g fill="none" stroke-width="2" filter="url(#glow)">
+    <path d="M0,45 L110,92 V145 L205,185 V155 L300,195" stroke="#00f3ff" />
+    <path d="M0,105 L75,137 V205 L165,242" stroke="#00f3ff" opacity="0.65" />
+    <path d="M25,245 L130,282 V360 L235,392" stroke="#ff007f" />
+
+    <!-- Doppeltür links -->
+    <polygon points="40,505 40,295 135,325 135,460" fill="#02050b" stroke="#00f3ff" />
+    <line x1="87" y1="310" x2="87" y2="482" stroke="#00f3ff" stroke-width="1.5" />
+    <rect x="150" y="365" width="20" height="34" fill="#050b16" stroke="#ff9d00" />
+
+    <!-- Magenta Neonschild -->
+    <polygon points="185,235 265,262 265,298 185,271" fill="#170412" stroke="#ff007f" />
+    <path d="M198,253 L252,271" stroke="#ff007f" stroke-width="3" stroke-linecap="round" />
+    <path d="M198,263 L235,275" stroke="#00f3ff" stroke-width="2" stroke-linecap="round" />
+  </g>
+
+  <!-- 6. Rechte Häuserwand (niedriger, mit sichtbarer Dachkante) -->
+  <polygon points="1000,75 700,175 700,420 1000,562" fill="url(#wallR)" />
+  
+  <!-- Dachkante & Dachgeländer rechts -->
+  <g fill="none" filter="url(#glow)">
+    <line x1="1000" y1="75" x2="700" y2="175" stroke="#00f3ff" stroke-width="2.5" />
+    <path d="M700,158 L785,130 M830,115 L1000,58" stroke="#00f3ff" stroke-width="1.5" opacity="0.8" />
+    <path d="M725,150 V167 M755,140 V157 M785,130 V147 M830,115 V132 M865,103 V120 M900,92 V109 M935,80 V97 M970,68 V85" stroke="#00f3ff" stroke-width="1.2" opacity="0.7" />
+  </g>
+
+  <!-- Details an der rechten Häuserwand -->
+  <g fill="none" stroke-width="2" filter="url(#glow)">
+    <path d="M1000,130 L885,168 V215 L770,252 V222 L700,245" stroke="#00f3ff" />
+    <path d="M1000,200 L915,228 V290 L820,322" stroke="#ff9d00" />
+
+    <!-- Tür rechts -->
+    <polygon points="945,495 945,305 855,332 855,455" fill="#02050b" stroke="#00f3ff" />
+
+    <!-- Orange Neonschild -->
+    <polygon points="810,260 735,285 735,318 810,293" fill="#1a0e03" stroke="#ff9d00" />
+    <path d="M798,278 L748,295" stroke="#ff9d00" stroke-width="3" stroke-linecap="round" />
+    <path d="M798,288 L762,300" stroke="#ff007f" stroke-width="2" stroke-linecap="round" />
+  </g>
+  <path d="M1000,385 L700,360 M1000,396 L700,368" stroke="#132642" stroke-width="5" />
+
+  <!-- 7. Durchgehende Leiter rechts (ohne Zwischenbalkon) -->
+  <g fill="none" stroke-linecap="round" filter="url(#glow)">
+    <!-- Wandhalterungen über die gesamte Höhe -->
+    <path d="M792,165 H805 M792,265 H805 M792,365 H805 M822,165 H835 M822,265 H835 M822,365 H835" stroke="#00f3ff" stroke-width="1.5" opacity="0.55" />
+
+    <!-- Durchgehende Holme mit Farbverlauf von Cyan (oben) zu Orange (unten) -->
+    <path d="M792,115 V445 M822,115 V445" stroke="url(#ladderGrad)" stroke-width="2.5" />
+    
+    <!-- Gebogene Handläufe oben auf das Dach -->
+    <path d="M792,115 Q792,102 805,98 M822,115 Q822,102 835,98" stroke="#00f3ff" stroke-width="2.5" />
+
+    <!-- Gleichmäßige Sprossen von oben bis unten -->
+    <path d="M792,135 H822 M792,160 H822 M792,185 H822 M792,210 H822 M792,235 H822 M792,260 H822 M792,285 H822 M792,310 H822 M792,335 H822 M792,360 H822 M792,385 H822 M792,410 H822 M792,435 H822" stroke="url(#ladderGrad)" stroke-width="2" />
+  </g>
+</svg>
+
+

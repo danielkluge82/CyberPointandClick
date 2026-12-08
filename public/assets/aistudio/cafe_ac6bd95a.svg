@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="100%" height="100%">
+  <defs>
+    <filter id="glow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="4" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+    <linearGradient id="floorGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#080c14" />
+      <stop offset="100%" stop-color="#141c2e" />
+    </linearGradient>
+    <linearGradient id="windowGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0a1c33" />
+      <stop offset="50%" stop-color="#184266" />
+      <stop offset="100%" stop-color="#0d2642" />
+    </linearGradient>
+    <radialGradient id="floorGlowCyan" cx="65%" cy="75%" r="40%">
+      <stop offset="0%" stop-color="#00f3ff" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#00f3ff" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="floorGlowPink" cx="28%" cy="72%" r="38%">
+      <stop offset="0%" stop-color="#ff00aa" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#ff00aa" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="800" height="800" fill="#06090f" />
+  <polygon points="540,145 800,70 800,680 540,475" fill="#0a0e17" />
+  <polygon points="0,475 540,475 800,680 800,800 0,800" fill="url(#floorGrad)" />
+  <rect width="800" height="800" fill="url(#floorGlowCyan)" />
+  <rect width="800" height="800" fill="url(#floorGlowPink)" />
+  <g id="curved-window">
+    <path d="M 80,145 Q 310,190 540,145 L 540,475 Q 310,505 80,475 Z" fill="url(#windowGrad)" />
+    <g fill="#07101e" opacity="0.85">
+      <rect x="105" y="210" width="40" height="268" />
+      <rect x="165" y="185" width="55" height="298" />
+      <rect x="240" y="230" width="45" height="258" />
+      <rect x="305" y="180" width="65" height="308" />
+      <rect x="390" y="215" width="50" height="270" />
+      <rect x="460" y="195" width="55" height="285" />
+    </g>
+    <g opacity="0.75">
+      <rect x="255" y="195" width="6" height="140" fill="#ff00aa" filter="url(#glow)" />
+      <rect x="332" y="220" width="16" height="85" rx="2" fill="#00f3ff" fill-opacity="0.2" stroke="#00f3ff" stroke-width="1.5" />
+      <line x1="340" y1="230" x2="340" y2="295" stroke="#ffffff" stroke-width="2" stroke-dasharray="6,4" />
+      <path d="M 180,210 H 205 M 180,230 H 205 M 180,250 H 205 M 475,220 H 500 M 475,245 H 500" stroke="#00f3ff" stroke-width="2" stroke-dasharray="4,6" />
+      <ellipse cx="290" cy="315" rx="14" ry="3" fill="#ffffff" filter="url(#glow)" />
+      <line x1="250" y1="315" x2="280" y2="315" stroke="#00f3ff" stroke-width="1.5" opacity="0.6" />
+    </g>
+    <g stroke="#8be9fd" stroke-width="1" opacity="0.25" stroke-dasharray="12,18">
+      <line x1="140" y1="165" x2="140" y2="470" />
+      <line x1="230" y1="175" x2="230" y2="485" />
+      <line x1="360" y1="175" x2="360" y2="485" />
+      <line x1="480" y1="160" x2="480" y2="475" />
+    </g>
+    <g stroke="#00f3ff" stroke-width="2" fill="none" opacity="0.85">
+      <path d="M 80,145 Q 310,190 540,145" filter="url(#glow)" />
+      <path d="M 80,475 Q 310,505 540,475" />
+      <path d="M 80,315 Q 310,350 540,315" opacity="0.35" />
+      <line x1="80" y1="145" x2="80" y2="475" />
+      <line x1="195" y1="163" x2="195" y2="487" />
+      <line x1="310" y1="168" x2="310" y2="490" />
+      <line x1="425" y1="163" x2="425" y2="487" />
+      <line x1="540" y1="145" x2="540" y2="475" />
+    </g>
+  </g>
+  <g stroke="#182030" stroke-width="7" fill="none">
+    <path d="M 0,55 L 310,135 L 310,168" />
+    <path d="M 650,25 L 380,120" />
+    <line x1="140" y1="90" x2="480" y2="90" stroke-width="4" />
+  </g>
+  <line x1="530" y1="130" x2="785" y2="45" stroke="#ff00aa" stroke-width="5" filter="url(#glow)" />
+  <line x1="530" y1="130" x2="785" y2="45" stroke="#ffffff" stroke-width="2" />
+  <g stroke="#00f3ff" stroke-width="1" fill="#0d131f">
+    <line x1="45" y1="0" x2="45" y2="215" />
+    <path d="M 20,240 Q 45,205 70,240 Z" />
+    <line x1="95" y1="0" x2="95" y2="265" />
+    <path d="M 75,285 Q 95,255 115,285 Z" />
+    <line x1="135" y1="0" x2="135" y2="300" />
+    <path d="M 120,315 Q 135,290 150,315 Z" />
+  </g>
+  <line x1="25" y1="180" x2="25" y2="490" stroke="#ff00aa" stroke-width="3" filter="url(#glow)" />
+  <g id="right-wall-boards">
+    <polygon points="695,215 795,180 795,305 695,325" fill="#0d131f" stroke="#ff00aa" stroke-width="1.5" />
+    <g stroke="#ffffff" stroke-width="1.5" opacity="0.7">
+      <line x1="708" y1="235" x2="782" y2="212" />
+      <line x1="708" y1="255" x2="765" y2="238" />
+      <line x1="708" y1="275" x2="782" y2="254" />
+      <line x1="708" y1="295" x2="755" y2="282" />
+    </g>
+    <line x1="560" y1="365" x2="795" y2="355" stroke="#ff00aa" stroke-width="3" filter="url(#glow)" />
+    <rect x="650" y="340" width="14" height="23" fill="#1e293b" stroke="#00f3ff" stroke-width="1" />
+    <rect x="672" y="338" width="14" height="24" fill="#1e293b" stroke="#00f3ff" stroke-width="1" />
+    <rect x="720" y="335" width="18" height="25" fill="#1e293b" stroke="#ff00aa" stroke-width="1" />
+  </g>
+  <g id="holo-menu" filter="url(#glow)">
+    <polygon points="555,235 685,195 685,320 555,342" fill="#00f3ff" fill-opacity="0.14" stroke="#00f3ff" stroke-width="2" />
+    <rect x="568" y="255" width="24" height="42" rx="3" fill="none" stroke="#ff00aa" stroke-width="1.5" />
+    <rect x="600" y="248" width="22" height="38" rx="3" fill="none" stroke="#00f3ff" stroke-width="1.5" />
+    <line x1="632" y1="235" x2="675" y2="222" stroke="#00f3ff" stroke-width="2.5" />
+    <line x1="632" y1="255" x2="670" y2="244" stroke="#ffffff" stroke-width="1.5" opacity="0.8" />
+    <line x1="632" y1="275" x2="675" y2="262" stroke="#ff00aa" stroke-width="2" />
+    <line x1="568" y1="315" x2="675" y2="292" stroke="#00f3ff" stroke-width="1.5" opacity="0.6" />
+  </g>
+  <g id="counter">
+    <polygon points="545,455 800,485 800,580 545,515" fill="#0c111b" />
+    <rect x="705" y="405" width="58" height="62" rx="4" fill="#151e2e" stroke="#00f3ff" stroke-width="1.5" />
+    <rect x="715" y="425" width="38" height="22" fill="#080c14" />
+    <line x1="725" y1="435" x2="725" y2="445" stroke="#ffffff" stroke-width="2" />
+    <line x1="742" y1="435" x2="742" y2="445" stroke="#ffffff" stroke-width="2" />
+    <polygon points="415,490 645,535 645,680 415,575" fill="#080c13" stroke="#1e293b" stroke-width="2" />
+    <polygon points="645,535 785,510 785,645 645,680" fill="#05070b" />
+    <polygon points="405,485 540,468 790,505 645,535" fill="#131c2e" stroke="#00f3ff" stroke-width="1.5" />
+    <polygon points="555,485 567,485 565,503 557,503" fill="#ffffff" stroke="#00f3ff" stroke-width="1" />
+    <ellipse cx="561" cy="485" rx="7" ry="2" fill="#00f3ff" />
+    <polygon points="440,515 620,552 620,632 440,568" fill="#00f3ff" fill-opacity="0.18" stroke="#00f3ff" stroke-width="2" filter="url(#glow)" />
+    <rect x="455" y="532" width="32" height="24" fill="none" stroke="#ffffff" stroke-width="1.2" opacity="0.8" />
+    <line x1="498" y1="540" x2="600" y2="562" stroke="#00f3ff" stroke-width="2.5" />
+    <line x1="498" y1="555" x2="575" y2="572" stroke="#ffffff" stroke-width="1.5" opacity="0.7" />
+    <polyline points="455,565 495,575 535,572 575,595 605,592" fill="none" stroke="#ff00aa" stroke-width="2" />
+    <polyline points="415,575 645,680 785,645" fill="none" stroke="#ffffff" stroke-width="3.5" filter="url(#glow)" />
+  </g>
+  <g id="seating-left">
+    <polygon points="245,465 335,465 325,475 235,475" fill="#131c2e" stroke="#00f3ff" stroke-width="1.5" />
+    <polyline points="250,475 250,530 M 320,475 320,530" stroke="#ffffff" stroke-width="2" filter="url(#glow)" />
+    <rect x="270" y="495" width="40" height="40" fill="#080c13" stroke="#00f3ff" stroke-width="1.5" />
+    <polygon points="45,515 160,515 140,535 25,535" fill="#131c2e" stroke="#00f3ff" stroke-width="1.5" />
+    <polyline points="140,535 140,620 105,620" fill="none" stroke="#ffffff" stroke-width="2.5" filter="url(#glow)" />
+    <polygon points="150,540 210,540 210,610 150,610" fill="#080c13" stroke="#ffffff" stroke-width="1.5" />
+    <polygon points="134.32,660.26 214.32,660.26 214.32,760.26 134.32,760.26" fill="#080c13" stroke="#ffffff" stroke-width="2" />
+  </g>
+  <polygon points="33.24,638.79 148.24,638.79 128.24,658.79 13.24,658.79" fill="#131c2e" stroke="#00f3ff" stroke-width="1.5" />
+  <polyline points="78.66,660.99 78.66,745.99 43.66,745.99" fill="none" stroke="#ffffff" stroke-width="2.5" filter="url(#glow)" />
+</svg>
