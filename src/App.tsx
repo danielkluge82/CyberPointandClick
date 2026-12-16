@@ -129,7 +129,7 @@ export default function App() {
             }`}
           >
             <Gamepad2 className="w-4 h-4" />
-            <span>Szene 1: Neon-Straße</span>
+            <span>Abenteuer</span>
           </button>
           <button
             onClick={() => {
@@ -217,7 +217,7 @@ export default function App() {
           onClick={() => setView('ADVENTURE')}
           className={`px-2.5 py-1.5 rounded-lg ${view === 'ADVENTURE' ? 'bg-cyan-950 text-cyan-200 border border-cyan-500/40' : 'text-slate-400'}`}
         >
-          Szene 1
+          Spiel
         </button>
         <button
           onClick={() => setView('PROLOGUE')}

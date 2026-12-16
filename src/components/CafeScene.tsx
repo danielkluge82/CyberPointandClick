@@ -8,6 +8,7 @@ export type CafeHotspotId =
   | 'cafe-counter'
   | 'cafe-pendulum'
   | 'cafe-holo-menu'
+  | 'cafe-barkeeper'
   | 'cafe-npc'
   | 'cafe-drink';
 
@@ -61,6 +62,13 @@ export const CAFE_HOTSPOTS: CafeHotspotDef[] = [
     standPoint: { x: 545, y: 666 },
     faceDirection: 'right',
     markerPos: { x: 620, y: 270 },
+  },
+  {
+    id: 'cafe-barkeeper',
+    label: 'Barkeeper (Jax)',
+    standPoint: { x: 540, y: 668 },
+    faceDirection: 'right',
+    markerPos: { x: 635, y: 404 },
   },
   {
     id: 'cafe-npc',
@@ -149,6 +157,10 @@ export const CafeScene: React.FC<CafeSceneProps> = ({
             0%, 100% { opacity: 0.65; }
             50% { opacity: 1; }
           }
+          @keyframes cafe-barkeeper-idle {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-1.8px); }
+          }
           .cafe-walk-target-ring {
             animation: cafe-target-ping 0.75s ease-out forwards;
           }
@@ -160,6 +172,9 @@ export const CafeScene: React.FC<CafeSceneProps> = ({
           }
           .cafe-pad-glow {
             animation: cafe-pad-pulse 2s ease-in-out infinite;
+          }
+          .cafe-barkeeper-bob {
+            animation: cafe-barkeeper-idle 3.6s ease-in-out infinite;
           }
         `}</style>
         <filter id="cafe-int-glow" x="-25%" y="-25%" width="150%" height="150%">
@@ -193,6 +208,46 @@ export const CafeScene: React.FC<CafeSceneProps> = ({
           <stop offset="0%" stopColor="#ff00aa" stopOpacity="0.22" />
           <stop offset="100%" stopColor="#ff00aa" stopOpacity="0" />
         </radialGradient>
+        {/* Gradients & Filters for Barkeeper (#barkeeper-true-3-4) */}
+        <filter id="cafe-bk-cyan-glow" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="2.4" result="blur1" />
+          <feGaussianBlur stdDeviation="5" result="blur2" />
+          <feMerge>
+            <feMergeNode in="blur2" />
+            <feMergeNode in="blur1" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+        <filter id="cafe-bk-orange-glow" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="2.2" result="blur1" />
+          <feGaussianBlur stdDeviation="4.5" result="blur2" />
+          <feMerge>
+            <feMergeNode in="blur2" />
+            <feMergeNode in="blur1" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+        <linearGradient id="cafe-bk-shirt-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#1e283a" />
+          <stop offset="100%" stopColor="#0d131f" />
+        </linearGradient>
+        <linearGradient id="cafe-bk-apron-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#141c2b" />
+          <stop offset="100%" stopColor="#090d16" />
+        </linearGradient>
+        <linearGradient id="cafe-bk-skin-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#d8b29c" />
+          <stop offset="100%" stopColor="#af8772" />
+        </linearGradient>
+        <linearGradient id="cafe-bk-cyberarm-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#243044" />
+          <stop offset="50%" stopColor="#111827" />
+          <stop offset="100%" stopColor="#080c12" />
+        </linearGradient>
+        <linearGradient id="cafe-bk-hair-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#1c222e" />
+          <stop offset="100%" stopColor="#0d111a" />
+        </linearGradient>
         <clipPath id="cafe-int-window-clip">
           <path d="M 80,145 Q 310,190 540,145 L 540,475 Q 310,505 80,475 Z" />
         </clipPath>
@@ -377,9 +432,297 @@ export const CafeScene: React.FC<CafeSceneProps> = ({
         </g>
       </g>
 
+      {/* Back-Bar Sockel hinter dem Barkeeper */}
+      <polygon points="545,455 800,485 800,580 545,515" fill="#0c111b" className="pointer-events-none" />
+
+      {/* Barkeeper Jax hinter der Synth-Bar (User-SVG barkeeper-true-3-4, 2.5D hinter der Theke) */}
+      <g
+        id="cafe-barkeeper"
+        style={{
+          filter:
+            hoveredHotspot === 'cafe-barkeeper'
+              ? 'drop-shadow(0 0 7px rgba(0, 243, 255, 0.9))'
+              : undefined,
+        }}
+        {...hotspotProps('cafe-barkeeper')}
+      >
+        {/* Großzügige Klickfläche über dem sichtbaren Oberkörper & Kopf */}
+        <rect x="602" y="362" width="76" height="130" fill="transparent" />
+
+        <g className="cafe-barkeeper-bob">
+          <g id="barkeeper-true-3-4" transform="translate(565, 357) scale(0.265)">
+            {/* 1. TORSO IN TRUE 3/4 PERSPECTIVE */}
+            <g id="torso-3-4">
+              <path
+                d="M 192 262 C 175 275, 168 320, 164 380 L 160 610 L 385 610 L 392 310 C 392 268, 370 248, 330 242 C 280 236, 222 246, 192 262 Z"
+                fill="url(#cafe-bk-shirt-grad)"
+                stroke="#070a12"
+                strokeWidth="1.3"
+              />
+              {/* Shaded Right Lateral Torso Side */}
+              <path
+                d="M 308 244 C 345 250, 385 268, 392 310 L 385 610 L 302 610 L 305 320 Z"
+                fill="#070a12"
+                opacity="0.72"
+              />
+              {/* Shirt Collar in 3/4 */}
+              <path
+                d="M 218 246 L 192 262 L 210 296 L 238 282 Z"
+                fill="#222e42"
+                stroke="#090d16"
+                strokeWidth="1.2"
+              />
+              <path
+                d="M 296 240 L 330 246 L 304 288 L 260 280 Z"
+                fill="#222e42"
+                stroke="#090d16"
+                strokeWidth="1.2"
+              />
+              <path d="M 238 282 L 248 294 L 260 280 L 248 332 Z" fill="#0d131f" />
+            </g>
+
+            {/* 2. TRON CYBERPUNK APRON IN 3/4 VIEW */}
+            <g id="tron-apron-3-4">
+              {/* Shoulder Straps */}
+              <path
+                d="M 204 264 L 192 344 L 208 346 L 218 268 Z"
+                fill="#0e1420"
+                stroke="#070a12"
+                strokeWidth="1.2"
+              />
+              <path
+                d="M 308 248 L 314 334 L 296 336 L 292 252 Z"
+                fill="#0e1420"
+                stroke="#070a12"
+                strokeWidth="1.2"
+              />
+
+              {/* Buckles */}
+              <rect x="190" y="335" width="20" height="14" rx="3" fill="none" stroke="#7c90ab" strokeWidth="2.8" />
+              <circle cx="200" cy="353" r="4" fill="#7c90ab" />
+              <rect x="294" y="325" width="20" height="14" rx="3" fill="none" stroke="#7c90ab" strokeWidth="2.8" />
+              <circle cx="304" cy="343" r="4" fill="#7c90ab" />
+
+              {/* Front Apron Bib */}
+              <path
+                d="M 186 352 L 316 340 L 328 610 L 172 610 Z"
+                fill="url(#cafe-bk-apron-grad)"
+                stroke="#070a12"
+                strokeWidth="1.6"
+              />
+              {/* Side Waist Tie */}
+              <path
+                d="M 316 395 L 388 415 L 387 438 L 318 420 Z"
+                fill="#0c121d"
+                stroke="#070a12"
+                strokeWidth="1.2"
+              />
+
+              {/* Bib Pocket */}
+              <path
+                d="M 204 388 L 284 380 L 282 454 L 205 462 Z"
+                fill="#111827"
+                stroke="#273549"
+                strokeWidth="1.4"
+              />
+              <line x1="205" y1="402" x2="283" y2="394" stroke="#273549" strokeWidth="1.4" />
+
+              {/* Neon Cyan Circuit Lines */}
+              <g
+                fill="none"
+                stroke="#00f3ff"
+                strokeWidth="2.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                filter="url(#cafe-bk-cyan-glow)"
+              >
+                <polyline points="191,362 184,440 198,462 190,530 182,605" />
+                <polyline points="310,350 318,428 304,450 312,518 320,605" />
+                <polyline points="210,395 277,388 275,448 258,470 258,548 272,570 272,605" />
+              </g>
+
+              {/* Neon Orange Circuit Accents */}
+              <g
+                fill="none"
+                stroke="#ff7b00"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                filter="url(#cafe-bk-orange-glow)"
+              >
+                <polyline points="200,374 200,472 224,494 224,568 214,590 214,605" />
+                <polyline points="238,424 254,422 262,434" />
+                <circle cx="238" cy="424" r="2.5" fill="#ff7b00" />
+                <polyline points="292,478 284,496 284,538" />
+                <circle cx="292" cy="478" r="2.5" fill="#ff7b00" />
+              </g>
+            </g>
+
+            {/* 3. RIGHT ARM (CYBERNETIC GAUNTLET) */}
+            <g id="near-right-cyberarm">
+              <path
+                d="M 332 254 C 378 265, 398 325, 392 396 L 352 402 C 355 358, 344 322, 326 296 Z"
+                fill="url(#cafe-bk-shirt-grad)"
+                stroke="#070a12"
+                strokeWidth="1.3"
+              />
+              <path
+                d="M 395 390 L 348 396 L 351 414 L 398 408 Z"
+                fill="#222e42"
+                stroke="#070a12"
+                strokeWidth="1.3"
+              />
+              <path
+                d="M 394 409 C 392 452, 368 492, 336 525 L 308 505 C 332 475, 348 442, 351 413 Z"
+                fill="url(#cafe-bk-cyberarm-grad)"
+                stroke="#05070d"
+                strokeWidth="1.3"
+              />
+              <path
+                d="M 366 420 L 382 424 L 358 492 L 342 486 Z"
+                fill="#1a2436"
+                stroke="#33435c"
+                strokeWidth="1"
+              />
+              <polyline
+                points="373,428 364,458 349,488"
+                fill="none"
+                stroke="#00f3ff"
+                strokeWidth="2.4"
+                filter="url(#cafe-bk-cyan-glow)"
+                strokeLinecap="round"
+              />
+            </g>
+
+            {/* 4. TRUE 3/4 HEAD & NECK */}
+            <g id="head-3-4">
+              {/* Neck */}
+              <path d="M 228 202 L 222 260 C 246 278, 282 276, 304 256 L 296 198 Z" fill="url(#cafe-bk-skin-grad)" />
+              <path
+                d="M 228 202 C 244 234, 278 234, 296 198 L 293 218 C 276 240, 248 240, 230 220 Z"
+                fill="#8f6753"
+                opacity="0.65"
+              />
+
+              {/* Head Contour */}
+              <path
+                d="M 206 105 C 208 62, 326 62, 328 112 C 330 156, 316 194, 282 212 C 262 222, 240 220, 224 206 C 210 192, 206 172, 208 156 C 203 148, 203 136, 207 128 C 203 120, 204 112, 206 105 Z"
+                fill="url(#cafe-bk-skin-grad)"
+                stroke="#8f6753"
+                strokeWidth="0.9"
+              />
+              {/* Cel-shaded lateral cheek/jaw shadow matching Kai & NpcWoman */}
+              <path
+                d="M 278 78 C 312 82, 326 100, 327 116 C 328 156, 315 192, 282 210 C 296 184, 298 148, 290 118 C 286 102, 282 90, 278 78 Z"
+                fill="#966c58"
+                opacity="0.32"
+              />
+
+              {/* Ear */}
+              <path
+                d="M 304 132 C 320 128, 324 166, 305 174 C 299 176, 296 168, 298 156 Z"
+                fill="#c29780"
+                stroke="#8f6753"
+                strokeWidth="0.9"
+              />
+              <path d="M 306 142 C 313 142, 314 158, 306 162" fill="none" stroke="#8f6753" strokeWidth="1" />
+              {/* Cyberpunk Neon Earring */}
+              <circle
+                cx="312"
+                cy="172"
+                r="3.5"
+                fill="none"
+                stroke="#00f3ff"
+                strokeWidth="1.9"
+                filter="url(#cafe-bk-cyan-glow)"
+              />
+
+              {/* Beard & Mustache */}
+              <g id="beard-3-4" fill="#111622" opacity="0.95">
+                <path d="M 298 134 L 304 134 C 306 175, 292 214, 254 220 C 232 222, 214 210, 208 190 C 206 182, 208 176, 212 176 C 216 192, 228 204, 244 204 L 244 191 L 226 191 L 226 202 C 254 202, 286 184, 294 150 Z" />
+                <path d="M 231 185 L 241 185 L 238 197 L 233 197 Z" />
+                <path d="M 212 177 C 218 169, 228 169, 234 173 C 242 169, 258 170, 268 180 C 261 184, 246 178, 234 177 C 224 177, 216 181, 212 177 Z" />
+              </g>
+
+              {/* Mouth */}
+              <path d="M 220 182 Q 235 187 254 183" fill="none" stroke="#7a4e40" strokeWidth="1.6" strokeLinecap="round" />
+
+              {/* Nose */}
+              <path
+                d="M 232 122 L 217 154 C 215 159, 221 163, 230 160 L 236 157"
+                fill="url(#cafe-bk-skin-grad)"
+                stroke="#8f6753"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+
+              {/* Eyebrows */}
+              <path d="M 207 118 Q 216 112 226 118" fill="none" stroke="#111622" strokeWidth="3.6" strokeLinecap="round" />
+              <path d="M 248 119 Q 266 112 286 118" fill="none" stroke="#111622" strokeWidth="3.8" strokeLinecap="round" />
+
+              {/* Eyes */}
+              <g id="eyes-3-4">
+                <path d="M 209 129 Q 217 124 225 129 Q 217 134 209 129 Z" fill="#e8eef5" />
+                <circle cx="215" cy="130" r="3.2" fill="#18202c" />
+                <path d="M 208 129 Q 217 123 226 129" fill="none" stroke="#111622" strokeWidth="2" strokeLinecap="round" />
+                <path d="M 250 129 Q 265 124 280 129 Q 265 134 250 129 Z" fill="#e8eef5" />
+                <circle cx="261" cy="130" r="3.8" fill="#18202c" />
+                <path d="M 249 129 Q 265 123 281 129" fill="none" stroke="#111622" strokeWidth="2" strokeLinecap="round" />
+              </g>
+
+              {/* Hair */}
+              <g id="hair-3-4">
+                <path
+                  d="M 205 104 C 204 62, 240 42, 282 44 C 318 46, 336 72, 332 114 L 324 146 L 314 134 L 304 134 C 302 104, 286 86, 258 84 C 236 82, 216 88, 205 104 Z"
+                  fill="url(#cafe-bk-hair-grad)"
+                />
+                <path
+                  d="M 196 92 C 196 54, 242 32, 292 40 C 322 45, 338 68, 332 94 C 312 72, 276 68, 242 78 C 218 84, 204 90, 196 92 Z"
+                  fill="#1a2130"
+                  stroke="#0b0f17"
+                  strokeWidth="1.1"
+                />
+
+                {/* Cyberpunk Neon Hair Streaks */}
+                <line
+                  x1="286"
+                  y1="88"
+                  x2="314"
+                  y2="80"
+                  stroke="#00f3ff"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  filter="url(#cafe-bk-cyan-glow)"
+                />
+                <line
+                  x1="290"
+                  y1="97"
+                  x2="318"
+                  y2="89"
+                  stroke="#ff7b00"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  filter="url(#cafe-bk-orange-glow)"
+                />
+                <line
+                  x1="293"
+                  y1="106"
+                  x2="320"
+                  y2="98"
+                  stroke="#ff00aa"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  filter="url(#cafe-npc-neon-glow)"
+                />
+              </g>
+            </g>
+          </g>
+        </g>
+      </g>
+
       {/* Counter & Espresso Terminal Hotspot */}
       <g id="counter" {...hotspotProps('cafe-counter')}>
-        <polygon points="545,455 800,485 800,580 545,515" fill="#0c111b" />
         {/* Espresso / Synth-Brew Machine */}
         <rect
           x="705"

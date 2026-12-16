@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { tronSounds } from '../utils/soundEffects';
+import defaultGameIdeasBundle from '../data/gameIdeas.json';
 import {
   Lightbulb,
   Package,
@@ -14,21 +15,70 @@ import {
   Search,
   Copy,
   RotateCcw,
+  LayoutGrid,
+  GitBranch,
+  Wand2,
+  Undo2,
 } from 'lucide-react';
+import {
+  computeAutoLayout,
+  GameIdea,
+  IdeaCategory,
+  IdeaLink,
+  IdeaLinkType,
+  IdeasMindmap,
+  IdeaStatus,
+  INITIAL_MINDMAP_LINKS,
+  INITIAL_MINDMAP_POSITIONS,
+  NodePosition,
+} from './IdeasMindmap';
 
-export type IdeaCategory = 'item' | 'story' | 'dialogue' | 'interaction';
-export type IdeaStatus = 'idea' | 'planned' | 'done';
-
-export interface GameIdea {
-  id: string;
-  category: IdeaCategory;
-  title: string;
-  details: string;
-  status: IdeaStatus;
-  createdAt: number;
-}
+export type { GameIdea, IdeaCategory, IdeaStatus };
 
 const STORAGE_KEY = 'neongrid_ideas_container_v1';
+const MINDMAP_STORAGE_KEY = 'neongrid_ideas_mindmap_v1';
+const SYNC_META_KEY = 'neongrid_ideas_sync_meta_v1';
+
+interface SyncMeta {
+  lastSyncedServerAt: number;
+  localDirty: boolean;
+}
+
+interface IdeasBundlePayload {
+  updatedAt: number;
+  ideas: GameIdea[];
+  positions: Record<string, NodePosition>;
+  links: IdeaLink[];
+}
+
+function readSyncMeta(): SyncMeta {
+  try {
+    const raw = localStorage.getItem(SYNC_META_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        lastSyncedServerAt:
+          typeof parsed?.lastSyncedServerAt === 'number' ? parsed.lastSyncedServerAt : 0,
+        localDirty: Boolean(parsed?.localDirty),
+      };
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return { lastSyncedServerAt: 0, localDirty: false };
+}
+
+function writeSyncMeta(meta: SyncMeta): void {
+  try {
+    localStorage.setItem(SYNC_META_KEY, JSON.stringify(meta));
+  } catch {
+    // Ignore storage write errors
+  }
+}
+
+const BUNDLED_IDEAS = defaultGameIdeasBundle.ideas as GameIdea[];
+const BUNDLED_POSITIONS = defaultGameIdeasBundle.positions as Record<string, NodePosition>;
+const BUNDLED_LINKS = defaultGameIdeasBundle.links as IdeaLink[];
 
 const INITIAL_IDEAS: GameIdea[] = [
   {
@@ -177,6 +227,65 @@ const STATUS_META: Record<IdeaStatus, { label: string; next: IdeaStatus; classNa
   },
 };
 
+function inferIdeaCategory(title: string, details: string): IdeaCategory {
+  const full = `${title} ${details}`.toLowerCase();
+  const scores: Record<IdeaCategory, number> = {
+    item: 0,
+    interaction: 0,
+    story: 0,
+    dialogue: 0,
+  };
+
+  // Dialog-Signale
+  const dialogueMatches = full.match(
+    /\b(dialog|dialoge|dialogoption|gespräch|gespräche|redet|reden|spricht|sprechen|fragt|fragen|antwort|antwortet|zitat|flüstert|belauschen|verhör|ausfragen|plaudern|begrüßung|npc|barkeeper|händler|wache|polizist|arzt|informant|kontaktperson|kellner|rezeption|thema|erzählt)\b/g
+  );
+  if (dialogueMatches) scores.dialogue += dialogueMatches.length * 3;
+  if (/[„"»].+[“"«]/.test(full) && /\b(sag|frag|dialog|antwort|flüster|sprech)/.test(full)) {
+    scores.dialogue += 2;
+  }
+
+  // Interaktions- & Rätsel-Signale
+  if (/(\+|→|->)/.test(title)) scores.interaction += 4;
+  const interactionMatches = full.match(
+    /\b(kombiniert|kombination|verbinden|zusammenbauen|rätsel|automat|terminal|konsole|schalter|hebel|öffnen|aufhebeln|hacken|hack|scannen|scanner|überbrücken|einwerfen|benutzen|einsetzen|aktivieren|prisma|magnetangel|code|passwort|schloss|reparieren|mechanismus|minispiel|angeln|bedienen|klicken)\b/g
+  );
+  if (interactionMatches) scores.interaction += interactionMatches.length * 3;
+
+  // Handlungs-, Orts- & Szenen-Signale
+  const storyMatches = full.match(
+    /\b(szene|startszene|vorgeschichte|intro|ende|finale|kapitel|handlung|story|plot|twist|wendung|mission|auftrag|ziel|ort|sektor|gasse|hafen|parkhaus|café|lobby|fahrstuhl|aufzug|kanalisation|wohnung|apartment|dach|keller|stadt|gebäude|flucht|verfolgung|übergang|hinab|führt|entdeckt|geheimnis|erinnerung|vergangenheit)\b/g
+  );
+  if (storyMatches) scores.story += storyMatches.length * 3;
+
+  // Gegenstands-Signale
+  const itemMatches = full.match(
+    /\b(schlüssel|keycard|zugangskarte|karte|chip|modul|batterie|akku|energiezelle|draht|metalldraht|kabel|seil|magnet|pyramide|münze|geldstück|token|brecheisen|werkzeug|flasche|wasser|notiz|zettel|foto|ausweis|usb|taschenlampe|medikit|item|objekt|gegenstand|kleinteile|bauteil)\b/g
+  );
+  if (itemMatches) scores.item += itemMatches.length * 2.5;
+
+  // Tie-Breaker: kurze Nomen ohne Verb/Pfeil sind eher Gegenstände
+  if (
+    scores.dialogue === 0 &&
+    scores.interaction === 0 &&
+    scores.story === 0 &&
+    scores.item === 0
+  ) {
+    return 'item';
+  }
+
+  const ordered: IdeaCategory[] = ['dialogue', 'interaction', 'story', 'item'];
+  let best: IdeaCategory = 'item';
+  let bestScore = -1;
+  for (const cat of ordered) {
+    if (scores[cat] > bestScore) {
+      bestScore = scores[cat];
+      best = cat;
+    }
+  }
+  return best;
+}
+
 export const IdeasContainer: React.FC = () => {
   const [ideas, setIdeas] = useState<GameIdea[]>(() => {
     try {
@@ -188,10 +297,44 @@ export const IdeasContainer: React.FC = () => {
         }
       }
     } catch {
-      // Ignore storage read errors and fall back to initial ideas
+      // Ignore storage read errors and fall back to bundled game ideas
     }
-    return INITIAL_IDEAS;
+    return BUNDLED_IDEAS.length > 0 ? BUNDLED_IDEAS : INITIAL_IDEAS;
   });
+
+  const [viewMode, setViewMode] = useState<'list' | 'mindmap'>('list');
+  const [positions, setPositions] = useState<Record<string, NodePosition>>(() => {
+    try {
+      const saved = localStorage.getItem(MINDMAP_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed?.positions && typeof parsed.positions === 'object') {
+          return { ...INITIAL_MINDMAP_POSITIONS, ...BUNDLED_POSITIONS, ...parsed.positions };
+        }
+      }
+    } catch {
+      // Ignore storage read errors
+    }
+    return { ...INITIAL_MINDMAP_POSITIONS, ...BUNDLED_POSITIONS };
+  });
+  const [links, setLinks] = useState<IdeaLink[]>(() => {
+    try {
+      const saved = localStorage.getItem(MINDMAP_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed?.links)) {
+          return parsed.links;
+        }
+      }
+    } catch {
+      // Ignore storage read errors
+    }
+    return BUNDLED_LINKS.length > 0 ? BUNDLED_LINKS : INITIAL_MINDMAP_LINKS;
+  });
+
+  const [syncMode, setSyncMode] = useState<'checking' | 'file' | 'browser'>('checking');
+  const syncInitializedRef = useRef<boolean>(false);
+  const skipNextUploadRef = useRef<boolean>(false);
 
   const [filterCategory, setFilterCategory] = useState<'all' | IdeaCategory>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -204,14 +347,163 @@ export const IdeasContainer: React.FC = () => {
   const [editCategory, setEditCategory] = useState<IdeaCategory>('item');
   const [copiedNotice, setCopiedNotice] = useState<boolean>(false);
   const [confirmReset, setConfirmReset] = useState<boolean>(false);
+  const [autoSortInfo, setAutoSortInfo] = useState<{
+    changedCount: number;
+    previousIdeas: GameIdea[] | null;
+  } | null>(null);
+
+  // Initial sync with server-side gameIdeas.json (merges pre-existing browser ideas automatically)
+  useEffect(() => {
+    let active = true;
+
+    const pushBundleToServer = async (payload: {
+      ideas: GameIdea[];
+      positions: Record<string, NodePosition>;
+      links: IdeaLink[];
+    }) => {
+      const res = await fetch('/api/ideas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const contentType = res.headers.get('content-type') || '';
+      if (!res.ok || !contentType.includes('application/json')) {
+        throw new Error('Static host');
+      }
+      const data = (await res.json()) as { ok?: boolean; updatedAt?: number };
+      if (typeof data.updatedAt === 'number') {
+        writeSyncMeta({ lastSyncedServerAt: data.updatedAt, localDirty: false });
+      }
+    };
+
+    const syncOnMount = async () => {
+      try {
+        const res = await fetch('/api/ideas');
+        const contentType = res.headers.get('content-type') || '';
+        if (!res.ok || !contentType.includes('application/json')) {
+          if (active) {
+            setSyncMode('browser');
+            syncInitializedRef.current = true;
+          }
+          return;
+        }
+
+        const serverData = (await res.json()) as IdeasBundlePayload;
+        if (!active || !Array.isArray(serverData.ideas)) return;
+
+        const meta = readSyncMeta();
+        const serverMap = new Map(serverData.ideas.map((i) => [i.id, i]));
+        const hasLocalCustomIdeas = ideas.some((localIdea) => {
+          const match = serverMap.get(localIdea.id);
+          return (
+            !match ||
+            match.title !== localIdea.title ||
+            match.details !== localIdea.details ||
+            match.category !== localIdea.category ||
+            match.status !== localIdea.status
+          );
+        });
+        const hasLocalExtraLinks = links.length !== (serverData.links?.length ?? 0);
+
+        const shouldMigrateOrPushLocal =
+          meta.localDirty || (meta.lastSyncedServerAt === 0 && (hasLocalCustomIdeas || hasLocalExtraLinks));
+
+        if (shouldMigrateOrPushLocal) {
+          // Merge local user ideas with any ideas present in serverData
+          const mergedMap = new Map<string, GameIdea>();
+          for (const item of ideas) mergedMap.set(item.id, item);
+          for (const item of serverData.ideas) {
+            if (!mergedMap.has(item.id)) mergedMap.set(item.id, item);
+          }
+          const mergedIdeas = Array.from(mergedMap.values());
+          const mergedPositions = { ...(serverData.positions || {}), ...positions };
+          const linkMap = new Map<string, IdeaLink>();
+          for (const l of serverData.links || []) linkMap.set(l.id, l);
+          for (const l of links) linkMap.set(l.id, l);
+          const mergedLinks = Array.from(linkMap.values());
+
+          skipNextUploadRef.current = true;
+          setIdeas(mergedIdeas);
+          setPositions(mergedPositions);
+          setLinks(mergedLinks);
+
+          await pushBundleToServer({
+            ideas: mergedIdeas,
+            positions: mergedPositions,
+            links: mergedLinks,
+          });
+        } else if (serverData.updatedAt > meta.lastSyncedServerAt || meta.lastSyncedServerAt === 0) {
+          skipNextUploadRef.current = true;
+          setIdeas(serverData.ideas);
+          setPositions(serverData.positions || {});
+          setLinks(serverData.links || []);
+          writeSyncMeta({ lastSyncedServerAt: serverData.updatedAt, localDirty: false });
+        }
+
+        if (active) {
+          setSyncMode('file');
+          syncInitializedRef.current = true;
+        }
+      } catch {
+        if (active) {
+          setSyncMode('browser');
+          syncInitializedRef.current = true;
+        }
+      }
+    };
+
+    syncOnMount();
+    return () => {
+      active = false;
+    };
+    // Run once on mount to reconcile localStorage with src/data/gameIdeas.json
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(ideas));
+      localStorage.setItem(
+        MINDMAP_STORAGE_KEY,
+        JSON.stringify({ positions, links })
+      );
     } catch {
       // Ignore quota errors
     }
-  }, [ideas]);
+
+    if (!syncInitializedRef.current) return;
+    if (skipNextUploadRef.current) {
+      skipNextUploadRef.current = false;
+      return;
+    }
+
+    const currentMeta = readSyncMeta();
+    writeSyncMeta({ ...currentMeta, localDirty: true });
+
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await fetch('/api/ideas', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ideas, positions, links }),
+        });
+        const contentType = res.headers.get('content-type') || '';
+        if (!res.ok || !contentType.includes('application/json')) {
+          setSyncMode('browser');
+          return;
+        }
+        const data = (await res.json()) as { updatedAt?: number };
+        if (typeof data.updatedAt === 'number') {
+          writeSyncMeta({ lastSyncedServerAt: data.updatedAt, localDirty: false });
+        }
+        setSyncMode('file');
+      } catch {
+        setSyncMode('browser');
+      }
+    }, 400);
+
+    return () => window.clearTimeout(timer);
+  }, [ideas, positions, links]);
 
   const counts = useMemo(() => {
     const map: Record<'all' | IdeaCategory, number> = {
@@ -240,6 +532,11 @@ export const IdeasContainer: React.FC = () => {
     });
   }, [ideas, filterCategory, searchQuery]);
 
+  const highlightedIds = useMemo(
+    () => new Set(filteredIdeas.map((idea) => idea.id)),
+    [filteredIdeas]
+  );
+
   const handleAddIdea = (e: React.FormEvent) => {
     e.preventDefault();
     const title = newTitle.trim();
@@ -255,6 +552,20 @@ export const IdeasContainer: React.FC = () => {
       status: 'idea',
       createdAt: Date.now(),
     };
+    const categoryColumnX: Record<IdeaCategory, number> = {
+      item: 60,
+      interaction: 380,
+      story: 700,
+      dialogue: 1020,
+    };
+    const sameCategoryCount = ideas.filter((i) => i.category === newCategory).length;
+    setPositions((prev) => ({
+      ...prev,
+      [created.id]: {
+        x: categoryColumnX[newCategory],
+        y: Math.min(640, 60 + sameCategoryCount * 118),
+      },
+    }));
     tronSounds.playBeep();
     setIdeas((prev) => [created, ...prev]);
     setNewTitle('');
@@ -303,7 +614,42 @@ export const IdeasContainer: React.FC = () => {
   const handleDeleteIdea = (id: string) => {
     tronSounds.playTick(480);
     setIdeas((prev) => prev.filter((item) => item.id !== id));
+    setLinks((prev) => prev.filter((link) => link.fromId !== id && link.toId !== id));
     if (editingId === id) setEditingId(null);
+  };
+
+  const handleUpdatePosition = (id: string, pos: NodePosition) => {
+    setPositions((prev) => ({ ...prev, [id]: pos }));
+  };
+
+  const handleAutoArrange = () => {
+    setPositions(computeAutoLayout(ideas));
+  };
+
+  const handleAddLink = (fromId: string, toId: string, type: IdeaLinkType) => {
+    setLinks((prev) => {
+      const existing = prev.find((l) => l.fromId === fromId && l.toId === toId);
+      if (existing) {
+        return prev.map((l) => (l.id === existing.id ? { ...l, type } : l));
+      }
+      return [
+        ...prev,
+        {
+          id: `link-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          fromId,
+          toId,
+          type,
+        },
+      ];
+    });
+  };
+
+  const handleUpdateLinkType = (linkId: string, type: IdeaLinkType) => {
+    setLinks((prev) => prev.map((l) => (l.id === linkId ? { ...l, type } : l)));
+  };
+
+  const handleDeleteLink = (linkId: string) => {
+    setLinks((prev) => prev.filter((l) => l.id !== linkId));
   };
 
   const handleCopyAll = async () => {
@@ -321,6 +667,36 @@ export const IdeasContainer: React.FC = () => {
     }
   };
 
+  const handleAutoCategorize = () => {
+    let changedCount = 0;
+    const previousIdeas = ideas;
+    const updated = ideas.map((idea) => {
+      const inferred = inferIdeaCategory(idea.title, idea.details);
+      if (inferred !== idea.category) {
+        changedCount += 1;
+        return { ...idea, category: inferred };
+      }
+      return idea;
+    });
+
+    if (changedCount === 0) {
+      tronSounds.playTick(680);
+      setAutoSortInfo({ changedCount: 0, previousIdeas: null });
+      return;
+    }
+
+    tronSounds.playHologramBoot();
+    setIdeas(updated);
+    setAutoSortInfo({ changedCount, previousIdeas });
+  };
+
+  const handleUndoAutoCategorize = () => {
+    if (!autoSortInfo?.previousIdeas) return;
+    tronSounds.playTick(560);
+    setIdeas(autoSortInfo.previousIdeas);
+    setAutoSortInfo(null);
+  };
+
   const handleResetDefaults = () => {
     if (!confirmReset) {
       tronSounds.playTick(620);
@@ -330,6 +706,9 @@ export const IdeasContainer: React.FC = () => {
     }
     tronSounds.playHologramBoot();
     setIdeas(INITIAL_IDEAS);
+    setPositions({ ...INITIAL_MINDMAP_POSITIONS });
+    setLinks(INITIAL_MINDMAP_LINKS);
+    setAutoSortInfo(null);
     setConfirmReset(false);
     setEditingId(null);
   };
@@ -347,16 +726,28 @@ export const IdeasContainer: React.FC = () => {
               IDEEN-CONTAINER // GAME DESIGN BOARD
             </h1>
             <p className="text-xs font-mono-code text-cyan-300/80 mt-0.5">
-              Sammelbox für Gegenstände, Handlung, Dialoge &amp; Interaktionen · Lokal gespeichert
+              Sammelbox für Gegenstände, Handlung, Dialoge &amp; Interaktionen ·{' '}
+              {syncMode === 'file'
+                ? 'Direkt in der Spieldatei gespeichert'
+                : 'Lokal im Browser gespeichert'}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleAutoCategorize}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono-code border border-violet-400/45 bg-violet-950/45 text-violet-200 hover:border-violet-300 transition-colors cursor-pointer whitespace-nowrap"
+            title="Alle gespeicherten Ideen anhand von Titel und Beschreibung automatisch den passenden Kategorien zuordnen"
+          >
+            <Wand2 className="w-3.5 h-3.5" />
+            <span>Kategorien prüfen</span>
+          </button>
           <button
             type="button"
             onClick={handleCopyAll}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono-code border border-cyan-500/40 bg-cyan-950/40 text-cyan-200 hover:border-cyan-400 transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono-code border border-cyan-500/40 bg-cyan-950/40 text-cyan-200 hover:border-cyan-400 transition-colors cursor-pointer whitespace-nowrap"
           >
             {copiedNotice ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
             <span>{copiedNotice ? 'Kopiert!' : 'Liste kopieren'}</span>
@@ -364,7 +755,7 @@ export const IdeasContainer: React.FC = () => {
           <button
             type="button"
             onClick={handleResetDefaults}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono-code border transition-colors cursor-pointer ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono-code border transition-colors cursor-pointer whitespace-nowrap ${
               confirmReset
                 ? 'border-pink-500 bg-pink-950/60 text-pink-200'
                 : 'border-slate-700 bg-black/50 text-slate-300 hover:border-slate-500'
@@ -376,6 +767,36 @@ export const IdeasContainer: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {autoSortInfo && (
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-xl border border-violet-400/40 bg-violet-950/35 text-xs font-mono-code text-violet-100">
+          <span>
+            {autoSortInfo.changedCount > 0
+              ? `${autoSortInfo.changedCount} ${autoSortInfo.changedCount === 1 ? 'Idee wurde' : 'Ideen wurden'} automatisch in die passende Kategorie einsortiert.`
+              : 'Alle vorhandenen Ideen passen bereits zu ihren Kategorien.'}
+          </span>
+          <div className="flex items-center gap-2">
+            {autoSortInfo.previousIdeas && (
+              <button
+                type="button"
+                onClick={handleUndoAutoCategorize}
+                className="flex items-center gap-1 px-2.5 py-1 rounded-md border border-violet-300/40 bg-black/40 text-violet-200 hover:text-white cursor-pointer"
+              >
+                <Undo2 className="w-3.5 h-3.5" />
+                <span>Rückgängig</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setAutoSortInfo(null)}
+              className="p-1 text-violet-300 hover:text-white cursor-pointer"
+              aria-label="Hinweis schließen"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Add New Idea Form */}
       <form
@@ -483,20 +904,68 @@ export const IdeasContainer: React.FC = () => {
           })}
         </div>
 
-        <div className="relative w-full sm:w-64">
-          <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Ideen durchsuchen..."
-            className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-cyan-500/25 bg-[#040914]/90 text-xs font-mono-code text-white placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
-          />
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 p-1 rounded-lg border border-cyan-500/30 bg-[#020610]">
+            <button
+              type="button"
+              onClick={() => {
+                tronSounds.playTick(720);
+                setViewMode('list');
+              }}
+              className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-mono-code transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                viewMode === 'list'
+                  ? 'bg-cyan-500 text-black font-bold'
+                  : 'text-slate-400 hover:text-cyan-200'
+              }`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              <span>Liste</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                tronSounds.playTick(760);
+                setViewMode('mindmap');
+              }}
+              className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-mono-code transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                viewMode === 'mindmap'
+                  ? 'bg-cyan-500 text-black font-bold'
+                  : 'text-slate-400 hover:text-cyan-200'
+              }`}
+            >
+              <GitBranch className="w-3.5 h-3.5" />
+              <span>Mindmap</span>
+            </button>
+          </div>
+
+          <div className="relative w-full sm:w-56">
+            <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Ideen durchsuchen..."
+              className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-cyan-500/25 bg-[#040914]/90 text-xs font-mono-code text-white placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
+            />
+          </div>
         </div>
       </div>
 
-      {/* Ideas Grid */}
-      {filteredIdeas.length === 0 ? (
+      {/* Ideas View: Mindmap or Card Grid */}
+      {viewMode === 'mindmap' ? (
+        <IdeasMindmap
+          ideas={ideas}
+          positions={positions}
+          links={links}
+          highlightedIds={highlightedIds}
+          onUpdatePosition={handleUpdatePosition}
+          onAutoArrange={handleAutoArrange}
+          onAddLink={handleAddLink}
+          onUpdateLinkType={handleUpdateLinkType}
+          onDeleteLink={handleDeleteLink}
+          onCycleStatus={handleCycleStatus}
+        />
+      ) : filteredIdeas.length === 0 ? (
         <div className="rounded-2xl border border-slate-800 bg-[#040914]/70 p-8 text-center text-xs font-mono-code text-slate-400">
           Keine passenden Ideen gefunden. Lege oben einfach eine neue Idee an!
         </div>

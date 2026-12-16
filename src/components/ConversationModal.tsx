@@ -5,6 +5,7 @@ import { tronSounds } from '../utils/soundEffects';
 export type ConversationNpcId =
   | 'npc-woman'
   | 'cafe-npc'
+  | 'cafe-barkeeper'
   | 'gasse-karton-npc'
   | 'foodtruck-chef'
   | 'taxi-driver'
@@ -336,6 +337,196 @@ const NpcPortraitSvg: React.FC<{ npcId: ConversationNpcId }> = ({ npcId }) => {
         <circle cx="40" cy="34" r="1.2" fill="#ff00aa" />
         <path d="M 53 65 L 46 92" fill="none" stroke="#212b3d" strokeWidth="9" strokeLinecap="round" />
         <path d="M 53 65 L 47 92" fill="none" stroke="#00f0ff" strokeWidth="1.4" strokeLinecap="round" />
+      </svg>
+    );
+  }
+
+  if (npcId === 'cafe-barkeeper') {
+    return (
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="96 28 372 279"
+        className="w-full h-full block select-none"
+        preserveAspectRatio="xMidYMid meet"
+      >
+        <defs>
+          <radialGradient id="conv-bk-bg" cx="50%" cy="42%" r="65%">
+            <stop offset="0%" stopColor="#0e2538" />
+            <stop offset="100%" stopColor="#040711" />
+          </radialGradient>
+          <filter id="conv-bk-cyan-glow" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="2.8" result="blur1" />
+            <feGaussianBlur stdDeviation="5.5" result="blur2" />
+            <feMerge>
+              <feMergeNode in="blur2" />
+              <feMergeNode in="blur1" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+          <filter id="conv-bk-orange-glow" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="2.5" result="blur1" />
+            <feGaussianBlur stdDeviation="5" result="blur2" />
+            <feMerge>
+              <feMergeNode in="blur2" />
+              <feMergeNode in="blur1" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+          <linearGradient id="conv-bk-shirt-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#1e283a" />
+            <stop offset="100%" stopColor="#0d131f" />
+          </linearGradient>
+          <linearGradient id="conv-bk-apron-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#141c2b" />
+            <stop offset="100%" stopColor="#090d16" />
+          </linearGradient>
+          <linearGradient id="conv-bk-skin-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#d8b29c" />
+            <stop offset="100%" stopColor="#af8772" />
+          </linearGradient>
+          <linearGradient id="conv-bk-hair-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#1c222e" />
+            <stop offset="100%" stopColor="#0d111a" />
+          </linearGradient>
+        </defs>
+
+        <rect x="96" y="28" width="372" height="279" fill="url(#conv-bk-bg)" />
+        <path
+          d="M96,88 H468 M96,148 H468 M96,208 H468 M96,268 H468 M188,28 V307 M282,28 V307 M376,28 V307"
+          stroke="#00f3ff"
+          strokeWidth="1.2"
+          opacity="0.14"
+        />
+
+        <g id="conv-barkeeper-true-3-4">
+          {/* Torso & Collar */}
+          <path
+            d="M 192 262 C 175 275, 168 320, 164 380 L 160 610 L 385 610 L 392 310 C 392 268, 370 248, 330 242 C 280 236, 222 246, 192 262 Z"
+            fill="url(#conv-bk-shirt-grad)"
+            stroke="#070a12"
+            strokeWidth="1.3"
+          />
+          <path
+            d="M 308 244 C 345 250, 385 268, 392 310 L 385 610 L 302 610 L 305 320 Z"
+            fill="#070a12"
+            opacity="0.72"
+          />
+          <path d="M 218 246 L 192 262 L 210 296 L 238 282 Z" fill="#222e42" stroke="#090d16" strokeWidth="1.2" />
+          <path d="M 296 240 L 330 246 L 304 288 L 260 280 Z" fill="#222e42" stroke="#090d16" strokeWidth="1.2" />
+          <path d="M 238 282 L 248 294 L 260 280 L 248 332 Z" fill="#0d131f" />
+
+          {/* Apron Straps & Right Arm */}
+          <path d="M 204 264 L 192 344 L 208 346 L 218 268 Z" fill="#0e1420" stroke="#070a12" strokeWidth="1.2" />
+          <path d="M 308 248 L 314 334 L 296 336 L 292 252 Z" fill="#0e1420" stroke="#070a12" strokeWidth="1.2" />
+          <path
+            d="M 332 254 C 378 265, 398 325, 392 396 L 352 402 C 355 358, 344 322, 326 296 Z"
+            fill="url(#conv-bk-shirt-grad)"
+            stroke="#070a12"
+            strokeWidth="1.3"
+          />
+
+          {/* Head & Neck */}
+          <path d="M 228 202 L 222 260 C 246 278, 282 276, 304 256 L 296 198 Z" fill="url(#conv-bk-skin-grad)" />
+          <path
+            d="M 228 202 C 244 234, 278 234, 296 198 L 293 218 C 276 240, 248 240, 230 220 Z"
+            fill="#8f6753"
+            opacity="0.65"
+          />
+          <path
+            d="M 206 105 C 208 62, 326 62, 328 112 C 330 156, 316 194, 282 212 C 262 222, 240 220, 224 206 C 210 192, 206 172, 208 156 C 203 148, 203 136, 207 128 C 203 120, 204 112, 206 105 Z"
+            fill="url(#conv-bk-skin-grad)"
+            stroke="#8f6753"
+            strokeWidth="0.9"
+          />
+          <path
+            d="M 278 78 C 312 82, 326 100, 327 116 C 328 156, 315 192, 282 210 C 296 184, 298 148, 290 118 C 286 102, 282 90, 278 78 Z"
+            fill="#966c58"
+            opacity="0.32"
+          />
+          <path
+            d="M 304 132 C 320 128, 324 166, 305 174 C 299 176, 296 168, 298 156 Z"
+            fill="#c29780"
+            stroke="#8f6753"
+            strokeWidth="0.9"
+          />
+          <path d="M 306 142 C 313 142, 314 158, 306 162" fill="none" stroke="#8f6753" strokeWidth="1" />
+          <circle
+            cx="312"
+            cy="172"
+            r="3.5"
+            fill="none"
+            stroke="#00f3ff"
+            strokeWidth="1.9"
+            filter="url(#conv-bk-cyan-glow)"
+          />
+
+          {/* Beard & Mustache */}
+          <g fill="#111622" opacity="0.95">
+            <path d="M 298 134 L 304 134 C 306 175, 292 214, 254 220 C 232 222, 214 210, 208 190 C 206 182, 208 176, 212 176 C 216 192, 228 204, 244 204 L 244 191 L 226 191 L 226 202 C 254 202, 286 184, 294 150 Z" />
+            <path d="M 231 185 L 241 185 L 238 197 L 233 197 Z" />
+            <path d="M 212 177 C 218 169, 228 169, 234 173 C 242 169, 258 170, 268 180 C 261 184, 246 178, 234 177 C 224 177, 216 181, 212 177 Z" />
+          </g>
+
+          <path d="M 220 182 Q 235 187 254 183" fill="none" stroke="#7a4e40" strokeWidth="1.6" strokeLinecap="round" />
+          <path
+            d="M 232 122 L 217 154 C 215 159, 221 163, 230 160 L 236 157"
+            fill="url(#conv-bk-skin-grad)"
+            stroke="#8f6753"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+
+          <path d="M 207 118 Q 216 112 226 118" fill="none" stroke="#111622" strokeWidth="3.6" strokeLinecap="round" />
+          <path d="M 248 119 Q 266 112 286 118" fill="none" stroke="#111622" strokeWidth="3.8" strokeLinecap="round" />
+
+          <path d="M 209 129 Q 217 124 225 129 Q 217 134 209 129 Z" fill="#e8eef5" />
+          <circle cx="215" cy="130" r="3.2" fill="#18202c" />
+          <path d="M 208 129 Q 217 123 226 129" fill="none" stroke="#111622" strokeWidth="2" strokeLinecap="round" />
+          <path d="M 250 129 Q 265 124 280 129 Q 265 134 250 129 Z" fill="#e8eef5" />
+          <circle cx="261" cy="130" r="3.8" fill="#18202c" />
+          <path d="M 249 129 Q 265 123 281 129" fill="none" stroke="#111622" strokeWidth="2" strokeLinecap="round" />
+
+          <path
+            d="M 205 104 C 204 62, 240 42, 282 44 C 318 46, 336 72, 332 114 L 324 146 L 314 134 L 304 134 C 302 104, 286 86, 258 84 C 236 82, 216 88, 205 104 Z"
+            fill="url(#conv-bk-hair-grad)"
+          />
+          <path
+            d="M 196 92 C 196 54, 242 32, 292 40 C 322 45, 338 68, 332 94 C 312 72, 276 68, 242 78 C 218 84, 204 90, 196 92 Z"
+            fill="#1a2130"
+            stroke="#0b0f17"
+            strokeWidth="1.1"
+          />
+          <line
+            x1="286"
+            y1="88"
+            x2="314"
+            y2="80"
+            stroke="#00f3ff"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            filter="url(#conv-bk-cyan-glow)"
+          />
+          <line
+            x1="290"
+            y1="97"
+            x2="318"
+            y2="89"
+            stroke="#ff7b00"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            filter="url(#conv-bk-orange-glow)"
+          />
+          <line
+            x1="293"
+            y1="106"
+            x2="320"
+            y2="98"
+            stroke="#ff00aa"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+        </g>
       </svg>
     );
   }

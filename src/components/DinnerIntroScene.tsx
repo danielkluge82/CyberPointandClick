@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { tronSounds } from '../utils/soundEffects';
 import {
+  CompanionEmotions,
   getContextualQuickReplies,
-  getHerzElizaReply,
   HERZ_FAILURE_LINE,
   HERZ_OPENING_QUESTION,
+  HerzCompanionBot,
+  INITIAL_COMPANION_EMOTIONS,
   ProloguePhase,
 } from '../utils/herzEliza';
 import { ArrowRight, Flame, HeartCrack, RotateCcw, Send, Sparkles } from 'lucide-react';
@@ -42,8 +44,10 @@ export const DinnerIntroScene: React.FC<DinnerIntroSceneProps> = ({ onContinueTo
   const [isTyping, setIsTyping] = useState<boolean>(false);
   const [fadeOverlayVisible, setFadeOverlayVisible] = useState<boolean>(false);
 
+  const [emotions, setEmotions] = useState<CompanionEmotions>({ ...INITIAL_COMPANION_EMOTIONS });
+
   const chatLogRef = useRef<HTMLDivElement | null>(null);
-  const elizaMemoryRef = useRef<string[]>([]);
+  const companionRef = useRef<HerzCompanionBot>(new HerzCompanionBot('HERZ', 'Kai'));
   const replyTimeoutRef = useRef<number | null>(null);
   const fadeTimeoutRef = useRef<number | null>(null);
 
@@ -64,6 +68,7 @@ export const DinnerIntroScene: React.FC<DinnerIntroSceneProps> = ({ onContinueTo
     setPhase((currentPhase) => {
       if (currentPhase === 'offline') return currentPhase;
       tronSounds.playError();
+      setEmotions(companionRef.current.adjustEmotions({ angst: 40 }));
       setMessages((prev) => {
         if (prev.some((m) => m.isFailure)) return prev;
         return [
@@ -86,7 +91,8 @@ export const DinnerIntroScene: React.FC<DinnerIntroSceneProps> = ({ onContinueTo
   const handleRestartPrologue = () => {
     clearPendingTimeouts();
     tronSounds.playHologramBoot();
-    elizaMemoryRef.current = [];
+    companionRef.current.reset('Kai');
+    setEmotions(companionRef.current.getEmotions());
     setMessages([{ id: Date.now(), sender: 'HERZ', text: HERZ_OPENING_QUESTION }]);
     setInputText('');
     setPhase('warm');
@@ -131,6 +137,7 @@ export const DinnerIntroScene: React.FC<DinnerIntroSceneProps> = ({ onContinueTo
   useEffect(() => {
     if (phase === 'warm' && (secondsLeft <= 45 || turnCount >= 5)) {
       setPhase('glitch');
+      setEmotions(companionRef.current.adjustEmotions({ angst: 18 }));
       tronSounds.playTick(320);
     } else if (phase !== 'offline' && secondsLeft <= 0) {
       triggerFailureTwist();
@@ -151,21 +158,26 @@ export const DinnerIntroScene: React.FC<DinnerIntroSceneProps> = ({ onContinueTo
     const activePhase: ProloguePhase =
       phase === 'warm' && (secondsLeft <= 45 || nextTurn >= 5) ? 'glitch' : phase;
 
+    if (nextTurn >= 9) {
+      replyTimeoutRef.current = window.setTimeout(() => {
+        setIsTyping(false);
+        triggerFailureTwist();
+      }, 450);
+      return;
+    }
+
+    const botResponse = companionRef.current.getResponse(text, activePhase, nextTurn);
+
     replyTimeoutRef.current = window.setTimeout(() => {
       setIsTyping(false);
-      if (nextTurn >= 9) {
-        triggerFailureTwist();
-        return;
-      }
-
-      const reply = getHerzElizaReply(text, activePhase, nextTurn, elizaMemoryRef.current);
       if (activePhase === 'glitch') {
         tronSounds.playLaserScan();
       } else {
         tronSounds.playBeep();
       }
-      setMessages((prev) => [...prev, { id: Date.now() + 1, sender: 'HERZ', text: reply }]);
-    }, 420);
+      setEmotions(botResponse.emotions);
+      setMessages((prev) => [...prev, { id: Date.now() + 1, sender: 'HERZ', text: botResponse.text }]);
+    }, botResponse.delay);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -180,9 +192,10 @@ export const DinnerIntroScene: React.FC<DinnerIntroSceneProps> = ({ onContinueTo
       lastHerz?.text || HERZ_OPENING_QUESTION,
       phase,
       turnCount,
-      previousKai
+      previousKai,
+      emotions
     );
-  }, [messages, phase, turnCount]);
+  }, [messages, phase, turnCount, emotions]);
 
   return (
     <div className="flex flex-col gap-4 max-w-5xl mx-auto w-full">
@@ -216,7 +229,15 @@ export const DinnerIntroScene: React.FC<DinnerIntroSceneProps> = ({ onContinueTo
             type="button"
             onClick={() => {
               tronSounds.playTick(820);
-              setWarmCandleBoost((prev) => !prev);
+              const nextWarm = !warmCandleBoost;
+              setWarmCandleBoost(nextWarm);
+              if (phase !== 'offline') {
+                setEmotions(
+                  companionRef.current.adjustEmotions(
+                    nextWarm ? { zuneigung: 3, angst: -4 } : { angst: 4 }
+                  )
+                );
+              }
             }}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono-code border transition-colors cursor-pointer ${
               warmCandleBoost
@@ -231,7 +252,15 @@ export const DinnerIntroScene: React.FC<DinnerIntroSceneProps> = ({ onContinueTo
             type="button"
             onClick={() => {
               tronSounds.playBeep();
-              setHeartPulseActive((prev) => !prev);
+              const nextHeart = !heartPulseActive;
+              setHeartPulseActive(nextHeart);
+              if (phase !== 'offline') {
+                setEmotions(
+                  companionRef.current.adjustEmotions(
+                    nextHeart ? { vertrauen: 2, angst: -3 } : { angst: 6 }
+                  )
+                );
+              }
             }}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono-code border transition-colors cursor-pointer ${
               heartPulseActive
@@ -1144,7 +1173,7 @@ export const DinnerIntroScene: React.FC<DinnerIntroSceneProps> = ({ onContinueTo
         </div>
       </div>
 
-      {/* ELIZA Couple Dinner Chat Panel */}
+      {/* Companion AI Dinner Chat Panel */}
       <div className="flex flex-col rounded-2xl border border-cyan-500/35 bg-[#040914]/95 overflow-hidden shadow-[0_0_28px_rgba(0,242,255,0.08)]">
         <div
           ref={chatLogRef}

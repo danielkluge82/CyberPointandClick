@@ -22,6 +22,7 @@ import {
 } from './HarborScene';
 import { FoodtruckCounterModal } from './FoodtruckCounterModal';
 import { ShopNoteModal } from './ShopNoteModal';
+import { HoloPanelModal } from './HoloPanelModal';
 import { RainOverlay } from './RainOverlay';
 import { CafeScene, CAFE_HOTSPOTS, CafeHotspotId } from './CafeScene';
 import {
@@ -38,6 +39,12 @@ import {
   ElevatorFloorId,
 } from './ElevatorScene';
 import { ParkhausScene, PARKHAUS_HOTSPOTS, ParkhausHotspotId } from './ParkhausScene';
+import {
+  ApartmentScene,
+  ApartmentFurnitureForegroundOverlay,
+  APARTMENT_HOTSPOTS,
+  ApartmentHotspotId,
+} from './ApartmentScene';
 import { NpcWoman } from './NpcWoman';
 import { DeliveryRobotOverlay } from './DeliveryRobotOverlay';
 import { ConversationModal, ActiveConversation } from './ConversationModal';
@@ -64,6 +71,8 @@ import {
   ZoomIn,
   ZoomOut,
   Maximize2,
+  MapPin,
+  ChevronDown,
 } from 'lucide-react';
 
 interface Point {
@@ -341,6 +350,46 @@ const PARKHAUS_OPEN_POLYGONS: Point[][] = [
 ];
 const PARKHAUS_START_POS: Point = { x: 450, y: 1094 };
 
+// Walkable floor polygons inside Kai's Apartment (1200x800 SVG space, around dining set & left sideboard)
+const APARTMENT_WALKABLE_POLYGONS: Point[][] = [
+  // Back corridor behind dining table & chairs
+  [
+    { x: 195, y: 616 },
+    { x: 643, y: 568 },
+    { x: 1145, y: 598 },
+    { x: 1145, y: 642 },
+    { x: 195, y: 642 },
+  ],
+  // Left walkway (between sideboard/wall & left chair)
+  [
+    { x: 52, y: 636 },
+    { x: 312, y: 636 },
+    { x: 312, y: 782 },
+    { x: 52, y: 782 },
+  ],
+  // Right walkway (between right chair & right wall/console)
+  [
+    { x: 948, y: 598 },
+    { x: 1155, y: 604 },
+    { x: 1155, y: 782 },
+    { x: 948, y: 782 },
+  ],
+  // Front foreground floor (in front of table & chairs)
+  [
+    { x: 52, y: 712 },
+    { x: 1155, y: 712 },
+    { x: 1155, y: 782 },
+    { x: 52, y: 782 },
+  ],
+];
+const APARTMENT_START_POS: Point = { x: 256, y: 738 };
+const APARTMENT_NAV_NODES: Point[] = [
+  { x: 268, y: 628 },
+  { x: 985, y: 626 },
+  { x: 268, y: 730 },
+  { x: 985, y: 730 },
+];
+
 // Connected Downtown street & sidewalk waypoints so Kai walks around building corners cleanly
 const DOWNTOWN_NAV_NODES: Point[] = [
   { x: 116, y: 278 }, // Upper-left street in front of ROOMS door
@@ -460,6 +509,10 @@ function clampToParkhausWalkable(p: Point, barrierOpen: boolean): Point {
   return clampPointToPolygons(p, barrierOpen ? PARKHAUS_OPEN_POLYGONS : PARKHAUS_SIDEWALK_POLYGONS);
 }
 
+function clampToApartmentWalkable(p: Point): Point {
+  return clampPointToPolygons(p, APARTMENT_WALKABLE_POLYGONS);
+}
+
 function isPointInsideOrNearPolygons(p: Point, polys: Point[][], tolerance = 4.5): boolean {
   for (const poly of polys) {
     if (pointInPolygon(p, poly)) return true;
@@ -542,8 +595,55 @@ function findDowntownPath(start: Point, dest: Point): Point[] {
   return [dest];
 }
 
+function findApartmentPath(start: Point, dest: Point): Point[] {
+  if (isWalkSegmentClear(start, dest, APARTMENT_WALKABLE_POLYGONS)) {
+    return [dest];
+  }
+  const nodes: Point[] = [start, ...APARTMENT_NAV_NODES, dest];
+  const n = nodes.length;
+  const distArr = new Array<number>(n).fill(Infinity);
+  const prevArr = new Array<number>(n).fill(-1);
+  const visited = new Array<boolean>(n).fill(false);
+  distArr[0] = 0;
+
+  for (let iter = 0; iter < n; iter++) {
+    let u = -1;
+    let bestDist = Infinity;
+    for (let i = 0; i < n; i++) {
+      if (!visited[i] && distArr[i] < bestDist) {
+        bestDist = distArr[i];
+        u = i;
+      }
+    }
+    if (u === -1 || u === n - 1) break;
+    visited[u] = true;
+
+    for (let v = 0; v < n; v++) {
+      if (visited[v] || u === v) continue;
+      if (u === 0 && v === n - 1) continue;
+      if (!isWalkSegmentClear(nodes[u], nodes[v], APARTMENT_WALKABLE_POLYGONS)) continue;
+      const edgeCost = Math.hypot(nodes[v].x - nodes[u].x, nodes[v].y - nodes[u].y);
+      if (distArr[u] + edgeCost < distArr[v]) {
+        distArr[v] = distArr[u] + edgeCost;
+        prevArr[v] = u;
+      }
+    }
+  }
+
+  if (prevArr[n - 1] !== -1) {
+    const path: Point[] = [];
+    let cur = n - 1;
+    while (cur !== 0 && cur !== -1) {
+      path.unshift(nodes[cur]);
+      cur = prevArr[cur];
+    }
+    if (path.length > 0) return path;
+  }
+  return [dest];
+}
+
 type ActionVerb = 'walk' | 'use' | 'open' | 'look' | 'talk' | 'take';
-type SceneId = CityDistrictId | 'cafe' | 'gasse' | 'lobby' | 'elevator' | 'parkhaus';
+type SceneId = CityDistrictId | 'apartment' | 'cafe' | 'gasse' | 'lobby' | 'elevator' | 'parkhaus';
 
 function getVerbPrefix(verb: ActionVerb): string {
   switch (verb) {
@@ -611,6 +711,13 @@ const CAFE_NPC_DIALOGUES: string[] = [
   '„Unten am Hafen-Terminal treiben sich um die Uhrzeit zwielichtige Typen rum… pass beim Container-Pier gut auf.“',
 ];
 
+const CAFE_BARKEEPER_DIALOGUES: string[] = [
+  '„Nabend, Kai! Dein Kumpel Vex hat vorhin noch einen doppelten Blade Runner Roast geordert und dann drüben am mittleren Tisch sein Datenpad vergessen.“',
+  '„Das Cyber-Pendel hier auf meiner Theke? Läuft seit Jahren auf reiner Netz-Induktion – hilft mir beim Nachdenken in langen Nachtschichten.“',
+  '„Falls du etwas Stärkeres als Synth-Espresso suchst: Schau dich mal in der Unterstadt oder draußen am Hafen um – hier bleibt alles sauber.“',
+  '„Apropos Sektor 7: Vor ein paar Tagen kam eine Frau mit leuchtendem HERZ-Kern vorbei und fragte nach Ersatz-Diagnosetools im Tech-Sektor.“',
+];
+
 const KARTON_NPC_DIALOGUES: string[] = [
   '„Psst… tritt mir nicht auf die Leitungen, Kumpel. Hier hinten im Winkel bemerkt wenigstens keine Überwachungsdrohne, dass ich noch da bin.“',
   '„Die große Stahltür links? Da schleppt nachts nur der Liefertrupp was rein. Ohne Service-Code am Terminal rührt sich da kein Millimeter.“',
@@ -661,6 +768,12 @@ interface ParkhausPendingAction {
   withItem?: InventoryItem['id'] | null;
 }
 
+interface ApartmentPendingAction {
+  hotspotId: ApartmentHotspotId;
+  verb: ActionVerb;
+  withItem?: InventoryItem['id'] | null;
+}
+
 const TAXI_START_POS = { tx: 640, ty: 617 };
 const TAXI_PARKED_POS = { tx: 300, ty: 384 };
 const TAXI_EXIT_POS = { tx: -240, ty: 14 };
@@ -670,8 +783,15 @@ const LOCATION_META: Record<
   SceneId,
   { headerTitle: string; name: string; subtitle: string; arrivalText: string }
 > = {
+  apartment: {
+    headerTitle: 'SZENE 01 · KAIS APARTMENT (3B)',
+    name: 'KAIS APARTMENT',
+    subtitle: 'Wohnblock „ROOMS“ · Etage 3 (Kapsel 3B)',
+    arrivalText:
+      'Sektor 7, kurz nach Mitternacht – in deinem Apartment (3B) im Wohnblock „ROOMS“. Mein Kontakt wartet drüben im Cyber-Café. Rechts unten führt die Schwelle hinaus in den Flur zum Aufzug.',
+  },
   downtown: {
-    headerTitle: 'SZENE 01 · SEKTOR-KREUZUNG',
+    headerTitle: 'SZENE 02 · SEKTOR-KREUZUNG',
     name: 'DOWNTOWN',
     subtitle: 'Sektor 7 · Neon-Kreuzung & Cyber-Café',
     arrivalText: 'Zurück an der Kreuzung in Downtown (Sektor 7).',
@@ -757,6 +877,7 @@ export const CyberpunkAdventure: React.FC = () => {
   const lobbyStageRef = useRef<HTMLDivElement | null>(null);
   const elevatorStageRef = useRef<HTMLDivElement | null>(null);
   const parkhausStageRef = useRef<HTMLDivElement | null>(null);
+  const apartmentStageRef = useRef<HTMLDivElement | null>(null);
   const playerRef = useRef<SVGSVGElement | null>(null);
 
   // Harbor Zoom & Pan state (1.0x .. 3.2x)
@@ -785,7 +906,7 @@ export const CyberpunkAdventure: React.FC = () => {
   const suppressHarborClickRef = useRef<boolean>(false);
 
   // Character position & animation refs
-  const posRef = useRef<Point>({ x: 485, y: 580 });
+  const posRef = useRef<Point>({ ...APARTMENT_START_POS });
   const targetRef = useRef<Point | null>(null);
   const waypointsRef = useRef<Point[]>([]);
   const pendingActionRef = useRef<PendingAction | null>(null);
@@ -795,6 +916,7 @@ export const CyberpunkAdventure: React.FC = () => {
   const lobbyPendingActionRef = useRef<LobbyPendingAction | null>(null);
   const elevatorPendingActionRef = useRef<ElevatorPendingAction | null>(null);
   const parkhausPendingActionRef = useRef<ParkhausPendingAction | null>(null);
+  const apartmentPendingActionRef = useRef<ApartmentPendingAction | null>(null);
   const animFrameRef = useRef<number | null>(null);
   const lastStepSoundRef = useRef<number>(0);
   const bodyFacingRef = useRef<'se' | 'sw'>('se');
@@ -806,10 +928,11 @@ export const CyberpunkAdventure: React.FC = () => {
   const [lobbyPlayerPos, setLobbyPlayerPos] = useState<Point>(LOBBY_START_POS);
   const [elevatorPlayerPos, setElevatorPlayerPos] = useState<Point>(ELEVATOR_START_POS);
   const [parkhausPlayerPos, setParkhausPlayerPos] = useState<Point>(PARKHAUS_START_POS);
+  const [apartmentPlayerPos, setApartmentPlayerPos] = useState<Point>(APARTMENT_START_POS);
   // bodyFacing: 'se' = scaleX(1) (Originalkörper Süd-Ost), 'sw' = scaleX(-1) (gespiegelt Süd-West)
   const [bodyFacing, setBodyFacing] = useState<'se' | 'sw'>('se');
   // gazeFacing: Wohin der Kopf schaut ('sw' = Süd-West/links im Original, 'se' = Süd-Ost/rechts)
-  const [gazeFacing, setGazeFacing] = useState<'se' | 'sw'>('sw');
+  const [gazeFacing, setGazeFacing] = useState<'se' | 'sw'>('se');
   const [isWalking, setIsWalking] = useState<boolean>(false);
   const [walkTarget, setWalkTarget] = useState<{ x: number; y: number; key: number } | null>(null);
   const [harborWalkTarget, setHarborWalkTarget] = useState<{ x: number; y: number; key: number } | null>(null);
@@ -818,6 +941,7 @@ export const CyberpunkAdventure: React.FC = () => {
   const [lobbyWalkTarget, setLobbyWalkTarget] = useState<{ x: number; y: number; key: number } | null>(null);
   const [elevatorWalkTarget, setElevatorWalkTarget] = useState<{ x: number; y: number; key: number } | null>(null);
   const [parkhausWalkTarget, setParkhausWalkTarget] = useState<{ x: number; y: number; key: number } | null>(null);
+  const [apartmentWalkTarget, setApartmentWalkTarget] = useState<{ x: number; y: number; key: number } | null>(null);
 
   // Adventure Gameplay State
   const [activeVerb, setActiveVerb] = useState<ActionVerb>('use');
@@ -833,14 +957,17 @@ export const CyberpunkAdventure: React.FC = () => {
     ElevatorFloorId | 'O/C' | 'BUTTON' | null
   >(null);
   const [hoveredParkhausHotspot, setHoveredParkhausHotspot] = useState<ParkhausHotspotId | null>(null);
+  const [hoveredApartmentHotspot, setHoveredApartmentHotspot] = useState<ApartmentHotspotId | null>(null);
   const [showHotspots, setShowHotspots] = useState<boolean>(false);
 
   // World State
+  const [isApartmentAmbientBoosted, setIsApartmentAmbientBoosted] = useState<boolean>(false);
+  const [isHoloPanelOpen, setIsHoloPanelOpen] = useState<boolean>(false);
   const [isBarrierOpen, setIsBarrierOpen] = useState<boolean>(false);
   const [isCafeDoorOpen, setIsCafeDoorOpen] = useState<boolean>(false);
   const [isApartmentDoorOpen, setIsApartmentDoorOpen] = useState<boolean>(false);
   const [isElevatorOpen, setIsElevatorOpen] = useState<boolean>(false);
-  const [elevatorFloor, setElevatorFloor] = useState<ElevatorFloorId>('G');
+  const [elevatorFloor, setElevatorFloor] = useState<ElevatorFloorId>('3');
   const [elevatorTargetFloor, setElevatorTargetFloor] = useState<ElevatorFloorId | null>(null);
   const [isElevatorCabinDoorOpen, setIsElevatorCabinDoorOpen] = useState<boolean>(true);
   const [isElevatorMoving, setIsElevatorMoving] = useState<boolean>(false);
@@ -881,6 +1008,7 @@ export const CyberpunkAdventure: React.FC = () => {
   const [isRaining, setIsRaining] = useState<boolean>(true);
   const [isMusicEnabled, setIsMusicEnabled] = useState<boolean>(true);
   const [isMusicPlaying, setIsMusicPlaying] = useState<boolean>(false);
+  const [isScenePickerOpen, setIsScenePickerOpen] = useState<boolean>(false);
   const [isDrugsGlitchActive, setIsDrugsGlitchActive] = useState<boolean>(false);
   const [hasSeenDrugsGlitch, setHasSeenDrugsGlitch] = useState<boolean>(false);
   const [hasAskedNpcAboutDrugs, setHasAskedNpcAboutDrugs] = useState<boolean>(false);
@@ -889,8 +1017,8 @@ export const CyberpunkAdventure: React.FC = () => {
   const pendingCafeDrugsModeRef = useRef<boolean>(false);
 
   // Cyber-Taxi & Location State
-  const [currentLocation, setCurrentLocation] = useState<SceneId>('downtown');
-  const currentLocationRef = useRef<SceneId>('downtown');
+  const [currentLocation, setCurrentLocation] = useState<SceneId>('apartment');
+  const currentLocationRef = useRef<SceneId>('apartment');
   const [taxiState, setTaxiState] = useState<'idle' | 'arriving' | 'parked' | 'boarding' | 'departing'>('idle');
   const [taxiPos, setTaxiPos] = useState<{ tx: number; ty: number }>(TAXI_START_POS);
   const [isTaxiHovered, setIsTaxiHovered] = useState<boolean>(false);
@@ -904,6 +1032,7 @@ export const CyberpunkAdventure: React.FC = () => {
   const npcWaitUntilRef = useRef<number>(0);
   const npcDialogueIndexRef = useRef<number>(0);
   const cafeNpcDialogueIndexRef = useRef<number>(0);
+  const barkeeperDialogueIndexRef = useRef<number>(0);
   const kartonNpcDialogueIndexRef = useRef<number>(0);
   const chefDialogueIndexRef = useRef<number>(0);
   const [npcPos, setNpcPos] = useState<Point>(DOWNTOWN_NPC_SPOTS[0]);
@@ -943,9 +1072,9 @@ export const CyberpunkAdventure: React.FC = () => {
   const cafeDoorCloseTimerRef = useRef<number | null>(null);
   const apartmentDoorCloseTimerRef = useRef<number | null>(null);
 
-  const [dialogSpeaker, setDialogSpeaker] = useState<string>('KAI // PROTAGONIST');
+  const [dialogSpeaker, setDialogSpeaker] = useState<string>('KAI // APARTMENT 3B');
   const [dialogText, setDialogText] = useState<string>(
-    'Sektor 7, kurz nach Mitternacht. Mein Kontakt wartet drüben im Cyber-Café – die Glastür lässt sich direkt öffnen. Klicke auf die Straße zum Laufen oder sieh dich in der Umgebung um.'
+    'Sektor 7, kurz nach Mitternacht – in meinem Apartment (3B) im Wohnblock „ROOMS“. Mein Kontakt wartet drüben im Cyber-Café. Rechts unten geht es zum Aufzug nach unten – oder sieh dich zuerst hier im Zimmer um.'
   );
   const [activeConversation, setActiveConversation] = useState<ActiveConversation | null>(null);
 
@@ -1046,7 +1175,8 @@ export const CyberpunkAdventure: React.FC = () => {
         document.getElementById('gasse-protagonist') ||
         document.getElementById('lobby-protagonist') ||
         document.getElementById('elevator-protagonist') ||
-        document.getElementById('parkhaus-protagonist');
+        document.getElementById('parkhaus-protagonist') ||
+        document.getElementById('apartment-protagonist');
       if (!player) return;
 
       if (walking) {
@@ -1441,6 +1571,80 @@ export const CyberpunkAdventure: React.FC = () => {
       setHoveredParkhausHotspot(null);
     });
   }, [runFilmTransition, transitionState.phase]);
+
+  const handleEnterApartment = useCallback(() => {
+    if (transitionState.phase !== 'none') return;
+    clearElevatorTimers();
+    setIsElevatorMoving(false);
+    setElevatorTargetFloor(null);
+    tronSounds.playTick(720);
+    runFilmTransition(
+      'apartment',
+      () => {
+        const entryPos = { x: 990, y: 738 };
+        posRef.current = entryPos;
+        setApartmentPlayerPos(entryPos);
+        targetRef.current = null;
+        waypointsRef.current = [];
+        pendingActionRef.current = null;
+        harborPendingActionRef.current = null;
+        cafePendingActionRef.current = null;
+        gassePendingActionRef.current = null;
+        lobbyPendingActionRef.current = null;
+        elevatorPendingActionRef.current = null;
+        parkhausPendingActionRef.current = null;
+        apartmentPendingActionRef.current = null;
+        bodyFacingRef.current = 'sw';
+        setBodyFacing('sw');
+        setGazeFacing('sw');
+        setIsWalking(false);
+        setApartmentWalkTarget(null);
+        setHoveredElevatorHotspot(null);
+        setHoveredElevatorPanelControl(null);
+        setHoveredApartmentHotspot(null);
+      },
+      'Du trittst aus dem Flur der 3. Etage zurück in dein Apartment (Kapsel 3B).'
+    );
+  }, [clearElevatorTimers, runFilmTransition, transitionState.phase]);
+
+  const handleExitApartment = useCallback(() => {
+    if (transitionState.phase !== 'none') return;
+    clearElevatorTimers();
+    tronSounds.playTick(720);
+    runFilmTransition(
+      'elevator',
+      () => {
+        posRef.current = { ...ELEVATOR_START_POS };
+        setElevatorPlayerPos({ ...ELEVATOR_START_POS });
+        targetRef.current = null;
+        waypointsRef.current = [];
+        pendingActionRef.current = null;
+        harborPendingActionRef.current = null;
+        cafePendingActionRef.current = null;
+        gassePendingActionRef.current = null;
+        lobbyPendingActionRef.current = null;
+        elevatorPendingActionRef.current = null;
+        parkhausPendingActionRef.current = null;
+        apartmentPendingActionRef.current = null;
+        bodyFacingRef.current = 'se';
+        setBodyFacing('se');
+        setGazeFacing('sw');
+        setIsWalking(false);
+        setElevatorWalkTarget(null);
+        setHoveredApartmentHotspot(null);
+        setIsHoloPanelOpen(false);
+        setHoveredElevatorHotspot(null);
+        setHoveredElevatorPanelControl(null);
+        setElevatorFloor('3');
+        setElevatorTargetFloor(null);
+        setIsElevatorCabinDoorOpen(true);
+        setIsElevatorMoving(false);
+        setIsElevatorIntercomActive(false);
+        setIsElevatorOpen(true);
+      },
+      'Du gehst über den kurzen Flur der 3. Etage in die wartende Aufzugkabine. Drücke am Panel rechts „G“, um hinunter in die Lobby zu fahren.'
+    );
+  }, [clearElevatorTimers, runFilmTransition, transitionState.phase]);
 
   const executeGasseHotspotAction = useCallback(
     (action: GassePendingAction) => {
@@ -1976,7 +2180,7 @@ export const CyberpunkAdventure: React.FC = () => {
                 ? 'Ding! Erdgeschoss (G) erreicht. Die Tür gleitet auf – draußen liegt wieder die ROOMS Lobby.'
                 : destFloor === '2'
                 ? 'Ding! 2. Etage erreicht. Durch den Türspalt sieht man den ruhigen Korridor mit gedimmtem Bernsteinlicht.'
-                : 'Ding! 3. Etage erreicht. Draußen leuchtet die Türkennzeichnung zu Kais Wohnkapsel-Flur (3B) – diesen Bereich bauen wir als Nächstes aus!'
+                : 'Ding! 3. Etage erreicht. Draußen leuchtet die Türkennzeichnung zu Kais Apartment (3B) – klicke in die offene Tür, um deine Wohnung zu betreten.'
             );
           } else {
             tronSounds.playTick(620);
@@ -2070,6 +2274,8 @@ export const CyberpunkAdventure: React.FC = () => {
               isElevatorCabinDoorOpen
                 ? elevatorFloor === 'G'
                   ? 'Die orange umrahmte Schiebetür steht offen und gibt den Blick zurück in die ROOMS Lobby frei.'
+                  : elevatorFloor === '3'
+                  ? 'Die Aufzugtür steht auf Etage 3 offen – draußen liegt der kurze Flur direkt zu deinem Apartment (3B).'
                   : `Die Aufzugtür steht auf Etage ${elevatorFloor} offen – draußen liegt der schmale Wohnhaus-Flur.`
                 : 'Eine zweiflügelige Stahltür in leuchtendem Orange-Neon, mit einem schmalen Karten-Sensor auf der linken Türhälfte.'
             );
@@ -2124,11 +2330,13 @@ export const CyberpunkAdventure: React.FC = () => {
           } else if (isElevatorCabinDoorOpen) {
             if (elevatorFloor === 'G') {
               handleExitElevator();
+            } else if (elevatorFloor === '3') {
+              handleEnterApartment();
             } else {
               tronSounds.playTick(680);
               setDialogSpeaker(`AUFZUG // ETAGE ${elevatorFloor}`);
               setDialogText(
-                `Die Tür steht bereits auf Etage ${elevatorFloor} offen. Fahre zurück nach „G“, um in die Lobby auszusteigen.`
+                `Die Tür steht bereits auf Etage ${elevatorFloor} offen. Fahre nach „G“ für die Lobby oder „3“ für dein Apartment.`
               );
             }
           } else {
@@ -2159,13 +2367,13 @@ export const CyberpunkAdventure: React.FC = () => {
             setDialogText('Die Aufzugtür öffnet sich.');
           } else if (elevatorFloor === 'G') {
             handleExitElevator();
+          } else if (elevatorFloor === '3') {
+            handleEnterApartment();
           } else {
             tronSounds.playTick(680);
             setDialogSpeaker(`AUFZUG // ETAGE ${elevatorFloor}`);
             setDialogText(
-              elevatorFloor === '3'
-                ? 'Draußen liegt Etage 3 mit Kais Wohnkapsel-Flur (3B). Diesen Bereich bauen wir als Nächstes begehbar aus – drücke „G“ am Panel für die Lobby.'
-                : 'Draußen liegt der stille Korridor der 2. Etage. Drücke am Bedienpanel rechts auf „G“, um zurück in die Lobby zu fahren.'
+              'Draußen liegt der stille Korridor der 2. Etage. Drücke am Bedienpanel rechts auf „G“ für die Lobby oder „3“ für dein Apartment.'
             );
           }
           break;
@@ -2194,12 +2402,181 @@ export const CyberpunkAdventure: React.FC = () => {
     [
       applyPlayerDomState,
       elevatorFloor,
+      handleEnterApartment,
       handleExitElevator,
       isElevatorCabinDoorOpen,
       isElevatorMoving,
       startElevatorTravel,
       triggerElevatorIntercom,
     ]
+  );
+
+  const executeApartmentHotspotAction = useCallback(
+    (action: ApartmentPendingAction) => {
+      const hotspot = APARTMENT_HOTSPOTS.find((h) => h.id === action.hotspotId);
+      if (hotspot) {
+        const targetGaze: 'se' | 'sw' = hotspot.faceDirection === 'right' ? 'se' : 'sw';
+        setGazeFacing(targetGaze);
+        applyPlayerDomState(false, bodyFacingRef.current, targetGaze);
+      }
+
+      if (action.withItem) {
+        const usedItem = action.withItem;
+        setSelectedItemId(null);
+        tronSounds.playError();
+        setDialogSpeaker('KAI // APARTMENT 3B');
+        setDialogText(
+          `„${INVENTORY_ITEMS[usedItem].name}“ bringt bei „${
+            hotspot?.label ?? 'dieser Stelle'
+          }“ nichts.`
+        );
+        return;
+      }
+
+      if (action.verb === 'walk') {
+        tronSounds.playTick(540);
+        return;
+      }
+
+      if (action.verb === 'look') {
+        tronSounds.playTick(740);
+        setDialogSpeaker('KAI // APARTMENT 3B');
+        switch (action.hotspotId) {
+          case 'apt-exit':
+            setDialogText(
+              'Die beleuchtete Wohnungsschwelle führt hinaus auf den kurzen Flur der 3. Etage – direkt zum ROOMS Aufzug.'
+            );
+            break;
+          case 'apt-sideboard':
+            setDialogText(
+              'Mein kompaktes Cyber-Sideboard samt Heim-Server-Rack. Die cyan Leiste läuft stabil, nur die Status-LED daneben glüht gedämpft orange.'
+            );
+            break;
+          case 'apt-window-left':
+            setDialogText(
+              'Durch das breite Panoramafenster sieht man die Türme von Sektor 7 und einzelne Gleiter in der Nachtluft vorbeiziehen.'
+            );
+            break;
+          case 'apt-window-right':
+            setDialogText(
+              'Durch das rechte Hochfenster leuchten entfernte Konzern-Reklamen und ein schwebender Shuttle-Verkehr.'
+            );
+            break;
+          case 'apt-table':
+            setDialogText(
+              'Der Rauchglas-Esstisch auf dem Cyan-Teppich ist komplett abgeräumt. Auf dem orangen Platzset fehlt heute Abend jede Wärme…'
+            );
+            break;
+          case 'apt-console':
+            setDialogText(
+              'Die schmale Wandkonsole steuert Ambient-Beleuchtung und Diagnose meiner Wohnkapsel.'
+            );
+            break;
+          case 'apt-holopanel':
+            setDialogText(
+              'Auf dem Wand-Holo-Panel laufen das aktuelle Systemdatum, die 7-Tage-Wetterprognose für Sektor 7 und meine nächsten Termine. Mit „Benutzen“ lässt sich das Hologramm groß aufrufen.'
+            );
+            break;
+        }
+        return;
+      }
+
+      if (action.verb === 'talk') {
+        tronSounds.playTick(560);
+        setDialogSpeaker('KAI // SPRECHEN');
+        setDialogText(
+          'Das Apartment bleibt still – nur das leise Summen meines Server-Racks füllt den Raum.'
+        );
+        return;
+      }
+
+      if (action.verb === 'take') {
+        tronSounds.playError();
+        setDialogSpeaker('KAI // NEHMEN');
+        setDialogText(
+          `„${hotspot?.label ?? 'Das'}“ bleibt an seinem Platz in der Wohnung.`
+        );
+        return;
+      }
+
+      if (action.verb === 'open') {
+        if (action.hotspotId === 'apt-exit') {
+          handleExitApartment();
+          return;
+        }
+        if (action.hotspotId === 'apt-holopanel') {
+          tronSounds.playHologramBoot();
+          setIsHoloPanelOpen(true);
+          setDialogSpeaker('WAND-HOLO-PANEL // KAPSEL 3B');
+          setDialogText(
+            'Das Hologramm fährt direkt vor dir hoch: 7-Tage-Wetter für Sektor 7, aktuelles Datum und Kais Termine.'
+          );
+          return;
+        }
+        if (action.hotspotId === 'apt-sideboard') {
+          tronSounds.playServoOpen();
+          setDialogSpeaker('SERVER-RACK // LÜFTERKLAPPE');
+          setDialogText(
+            'Du schiebst die Abdeckung des Sideboards kurz auf: Alles sauber verkabelt, Reserve-Chips liegen aber gerade keine darin.'
+          );
+          return;
+        }
+        tronSounds.playTick(580);
+        setDialogSpeaker('KAI // ÖFFNEN');
+        setDialogText(`„${hotspot?.label ?? 'Das'}“ lässt sich nicht öffnen.`);
+        return;
+      }
+
+      // 5. Use verb
+      switch (action.hotspotId) {
+        case 'apt-exit':
+          handleExitApartment();
+          break;
+        case 'apt-console': {
+          const nextBoost = !isApartmentAmbientBoosted;
+          setIsApartmentAmbientBoosted(nextBoost);
+          tronSounds.playBeep();
+          setDialogSpeaker('RAUMSTEUERUNG // KONSOLE');
+          setDialogText(
+            nextBoost
+              ? 'Klick – du schaltest das Cyan-Neon-Ambiente in deinem Apartment eine Stufe heller.'
+              : 'Klick – du dimmst die Neonleisten des Apartments wieder auf Nachtmodus.'
+          );
+          break;
+        }
+        case 'apt-holopanel':
+          tronSounds.playHologramBoot();
+          setIsHoloPanelOpen(true);
+          setDialogSpeaker('WAND-HOLO-PANEL // KAPSEL 3B');
+          setDialogText(
+            'Das Hologramm fährt direkt vor dir hoch: 7-Tage-Wetter für Sektor 7, aktuelles Datum und Kais Termine.'
+          );
+          break;
+        case 'apt-sideboard':
+          tronSounds.playLaserScan();
+          setDialogSpeaker('HEIM-SERVER // DIAGNOSE');
+          setDialogText(
+            'Kurzcheck am Server-Rack: Lokale Backups verschlüsselt, Netzwerklast niedrig. Keine neuen Nachrichten im privaten Postfach.'
+          );
+          break;
+        case 'apt-table':
+          tronSounds.playTick(600);
+          setDialogSpeaker('KAI // ESSTISCH');
+          setDialogText(
+            'Du fährst kurz über die kühle Rauchglasplatte. Zeit aufzubrechen – unten in Sektor 7 wartet Arbeit.'
+          );
+          break;
+        case 'apt-window-left':
+        case 'apt-window-right':
+          tronSounds.playTick(620);
+          setDialogSpeaker('KAI // AUSBLICK');
+          setDialogText(
+            'Die Fenster der Wohnkapsel bleiben versiegelt. Draußen glitzern die Lichter von Sektor 7.'
+          );
+          break;
+      }
+    },
+    [applyPlayerDomState, handleExitApartment, isApartmentAmbientBoosted]
   );
 
   const executeParkhausHotspotAction = useCallback(
@@ -2432,6 +2809,28 @@ export const CyberpunkAdventure: React.FC = () => {
             accent: 'magenta',
             canContinue: true,
           });
+        } else if (action.hotspotId === 'cafe-barkeeper') {
+          tronSounds.playBeep();
+          let replyText = `„Schickes Teil, Kai (${item.name}) – aber behalten solltest du das lieber selbst.“`;
+          if (action.withItem === 'note-pin') {
+            replyText =
+              '„Aha, eine Abhol-Notiz mit PIN 7742? Damit kannst du draußen beim Nacht-Kiosk das Schließfach knacken!“';
+          } else if (action.withItem === 'grid-keycard') {
+            replyText =
+              '„Eine echte Grid-Keycard! Damit kommst du an den gesicherten Schranken und Toren in Sektor 7 vorbei.“';
+          }
+          setDialogSpeaker('JAX // BARKEEPER');
+          setDialogText(replyText);
+          setActiveConversation({
+            npcId: 'cafe-barkeeper',
+            npcName: 'JAX (BARKEEPER)',
+            npcRole: 'Cyber-Café · Synth-Bar',
+            speaker: 'JAX // BARKEEPER',
+            text: replyText,
+            accent: 'cyan',
+            canContinue: true,
+            actionLabel: !isCoffeeBrewed ? 'Synth-Espresso zapfen' : undefined,
+          });
         } else {
           tronSounds.playError();
           setDialogSpeaker('KAI // CYBER-CAFÉ');
@@ -2489,6 +2888,11 @@ export const CyberpunkAdventure: React.FC = () => {
                 : 'HOLO-KARTE: Synth-Espresso (4 Cr) · Neon-Matcha (6 Cr) · Chrome-Chai (5 Cr) · Quanten-Donut (3 Cr).'
             );
             break;
+          case 'cafe-barkeeper':
+            setDialogText(
+              'Barkeeper Jax steht hinter der Synth-Bar: Vollbart, dreifarbige Neon-Strähnen im dunklen Haar, ein kybernetischer rechter Arm und eine schwarze Schürze mit leuchtenden Cyan- und Orange-Schaltkreisen.'
+            );
+            break;
           case 'cafe-npc':
             setDialogText(
               'Ein entspannter Stammgast im Sidecut mit leuchtendem Cyan-Visor und Headset. Vor ihm auf dem Tisch steht ein eisblauer Neon-Drink.'
@@ -2530,6 +2934,36 @@ export const CyberpunkAdventure: React.FC = () => {
             });
             break;
           }
+          case 'cafe-barkeeper': {
+            tronSounds.playBeep();
+            let line: string;
+            if (isCafeDrugsMode) {
+              line =
+                'Jax blickt kurz zur grünen Deckenleiste hinauf und senkt die Stimme: „Solange das grüne Netz brennt, läuft der Spezial-Mix – aber für deinen HERZ-Kern brauchst du echte Tech-Diagnose, kein Straßenzeug.“';
+            } else if (hasSeenDrugsGlitch && !hasAskedNpcAboutDrugs) {
+              line =
+                '„Das Flackern draußen am CAFÉ-Schild? Altbekannter Spannungsüberschlag aus dem Keller – frag mal den Stammgast drüben am Tisch, der kennt die Gerüchte.“';
+            } else {
+              line =
+                CAFE_BARKEEPER_DIALOGUES[
+                  barkeeperDialogueIndexRef.current % CAFE_BARKEEPER_DIALOGUES.length
+                ];
+              barkeeperDialogueIndexRef.current += 1;
+            }
+            setDialogSpeaker('JAX // BARKEEPER');
+            setDialogText(line);
+            setActiveConversation({
+              npcId: 'cafe-barkeeper',
+              npcName: 'JAX (BARKEEPER)',
+              npcRole: 'Cyber-Café · Synth-Bar',
+              speaker: 'JAX // BARKEEPER',
+              text: line,
+              accent: 'cyan',
+              canContinue: true,
+              actionLabel: !isCoffeeBrewed ? 'Synth-Espresso zapfen' : undefined,
+            });
+            break;
+          }
           case 'cafe-datapad':
             tronSounds.playTick(620);
             setDialogSpeaker('KAI // CYBER-CAFÉ');
@@ -2541,7 +2975,7 @@ export const CyberpunkAdventure: React.FC = () => {
             tronSounds.playTick(620);
             setDialogSpeaker('KAI // CYBER-CAFÉ');
             setDialogText(
-              'Gerade steht niemand hinter der Synth-Bar. Die Maschine lässt sich aber selbst bedienen.'
+              'Barkeeper Jax steht direkt hinter der Synth-Bar – sprich ihn einfach an oder bediene dich an der Maschine.'
             );
             break;
           case 'cafe-drink':
@@ -2576,6 +3010,11 @@ export const CyberpunkAdventure: React.FC = () => {
             tronSounds.playError();
             setDialogSpeaker('KAI // NEHMEN');
             setDialogText('Der Gast sitzt hier ziemlich gemütlich – und Leute steckt man nicht ins Inventar.');
+            break;
+          case 'cafe-barkeeper':
+            tronSounds.playError();
+            setDialogSpeaker('JAX // BARKEEPER');
+            setDialogText('„Finger weg, Choom – ich gehöre fest zum Inventar der Synth-Bar!“');
             break;
           case 'cafe-counter':
             tronSounds.playTick(580);
@@ -2636,6 +3075,11 @@ export const CyberpunkAdventure: React.FC = () => {
             tronSounds.playError();
             setDialogSpeaker('KAI // ÖFFNEN');
             setDialogText('Den Stammgast kannst du nicht öffnen – wähle lieber „Sprechen mit...“!');
+            break;
+          case 'cafe-barkeeper':
+            tronSounds.playError();
+            setDialogSpeaker('KAI // ÖFFNEN');
+            setDialogText('Barkeeper Jax lässt sich nicht öffnen – wähle lieber „Sprechen mit...“!');
             break;
           default:
             tronSounds.playTick(580);
@@ -2699,6 +3143,22 @@ export const CyberpunkAdventure: React.FC = () => {
           setDialogText(
             'Tagesangebot: „Blade Runner Roast“ mit doppeltem Koffein-Boost. Bestellung direkt über die Theke!'
           );
+          break;
+        case 'cafe-barkeeper':
+          if (!isCoffeeBrewed) {
+            tronSounds.playServoOpen();
+            setIsCoffeeBrewed(true);
+            setDialogSpeaker('JAX // BARKEEPER');
+            setDialogText(
+              '„Alles klar, Kai – einmal frischer Synth-Espresso direkt vom Haus!“ Zischhh! Jax stellt dir eine dampfende Tasse auf die Neon-Theke.'
+            );
+          } else {
+            tronSounds.playBeep();
+            setDialogSpeaker('JAX // BARKEEPER');
+            setDialogText(
+              '„Dein Synth-Espresso dampft doch schon auf der Theke! Wähle ‚Sprechen mit‘, wenn wir quatschen sollen.“'
+            );
+          }
           break;
         case 'cafe-npc':
           tronSounds.playTick(720);
@@ -4257,11 +4717,12 @@ export const CyberpunkAdventure: React.FC = () => {
         const isLobby = loc === 'lobby';
         const isElevator = loc === 'elevator';
         const isParkhaus = loc === 'parkhaus';
+        const isApartment = loc === 'apartment';
         const speed = isHarbor
           ? 95
           : isCafe
           ? 175
-          : isParkhaus
+          : isParkhaus || isApartment
           ? 225
           : isGasse || isLobby || isElevator
           ? 185
@@ -4282,6 +4743,8 @@ export const CyberpunkAdventure: React.FC = () => {
             setElevatorPlayerPos(posRef.current);
           } else if (isParkhaus) {
             setParkhausPlayerPos(posRef.current);
+          } else if (isApartment) {
+            setApartmentPlayerPos(posRef.current);
           } else {
             setPlayerPos(posRef.current);
           }
@@ -4331,6 +4794,10 @@ export const CyberpunkAdventure: React.FC = () => {
               const action = parkhausPendingActionRef.current;
               parkhausPendingActionRef.current = null;
               executeParkhausHotspotAction(action);
+            } else if (isApartment && apartmentPendingActionRef.current) {
+              const action = apartmentPendingActionRef.current;
+              apartmentPendingActionRef.current = null;
+              executeApartmentHotspotAction(action);
             } else if (
               !isHarbor &&
               !isCafe &&
@@ -4338,6 +4805,7 @@ export const CyberpunkAdventure: React.FC = () => {
               !isLobby &&
               !isElevator &&
               !isParkhaus &&
+              !isApartment &&
               pendingActionRef.current
             ) {
               const action = pendingActionRef.current;
@@ -4362,6 +4830,8 @@ export const CyberpunkAdventure: React.FC = () => {
             setElevatorPlayerPos(next);
           } else if (isParkhaus) {
             setParkhausPlayerPos(next);
+          } else if (isApartment) {
+            setApartmentPlayerPos(next);
           } else {
             setPlayerPos(next);
           }
@@ -4638,6 +5108,15 @@ export const CyberpunkAdventure: React.FC = () => {
     return { x, y };
   };
 
+  // Convert mouse click on Apartment stage into 1200x800 SVG coordinates
+  const getApartmentStageCoords = (e: React.MouseEvent): Point | null => {
+    if (!apartmentStageRef.current) return null;
+    const rect = apartmentStageRef.current.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 1200;
+    const y = ((e.clientY - rect.top) / rect.height) * 800;
+    return { x, y };
+  };
+
   const walkToPoint = (rawPoint: Point, pending?: PendingAction) => {
     const dest = clampToWalkable(rawPoint);
     const curr = posRef.current;
@@ -4818,6 +5297,34 @@ export const CyberpunkAdventure: React.FC = () => {
     applyPlayerDomState(true, moveBodyDir, moveBodyDir);
   };
 
+  const walkToApartmentPoint = (rawPoint: Point, pending?: ApartmentPendingAction) => {
+    const dest = clampToApartmentWalkable(rawPoint);
+    const curr = posRef.current;
+    pendingActionRef.current = null;
+    harborPendingActionRef.current = null;
+    cafePendingActionRef.current = null;
+    gassePendingActionRef.current = null;
+    lobbyPendingActionRef.current = null;
+    elevatorPendingActionRef.current = null;
+    parkhausPendingActionRef.current = null;
+    apartmentPendingActionRef.current = pending || null;
+
+    const path = findApartmentPath(curr, dest);
+    targetRef.current = path[0];
+    waypointsRef.current = path.slice(1);
+
+    setApartmentWalkTarget({ x: dest.x, y: dest.y, key: Date.now() });
+
+    const firstTarget = targetRef.current;
+    const dx = firstTarget.x - curr.x;
+    const moveBodyDir: 'se' | 'sw' = dx >= 0 ? 'se' : 'sw';
+    bodyFacingRef.current = moveBodyDir;
+    setBodyFacing(moveBodyDir);
+    setGazeFacing(moveBodyDir);
+    setIsWalking(true);
+    applyPlayerDomState(true, moveBodyDir, moveBodyDir);
+  };
+
   const handleStageClick = (e: React.MouseEvent) => {
     if (
       currentLocation !== 'downtown' ||
@@ -4976,6 +5483,17 @@ export const CyberpunkAdventure: React.FC = () => {
     if (!pt) return;
     tronSounds.playTick(520);
     walkToParkhausPoint(pt);
+  };
+
+  const handleApartmentStageClick = (e: React.MouseEvent) => {
+    if (currentLocation !== 'apartment' || transitionState.phase !== 'none') return;
+    if (selectedItemId) {
+      setSelectedItemId(null);
+    }
+    const pt = getApartmentStageCoords(e);
+    if (!pt) return;
+    tronSounds.playTick(520);
+    walkToApartmentPoint(pt);
   };
 
   const handleHarborHotspotClick = (id: HarborHotspotId) => {
@@ -5191,6 +5709,34 @@ export const CyberpunkAdventure: React.FC = () => {
     executeParkhausHotspotAction({ hotspotId: id, verb: 'look' });
   };
 
+  const handleApartmentHotspotClick = (id: ApartmentHotspotId) => {
+    if (transitionState.phase !== 'none') return;
+    const hotspot = APARTMENT_HOTSPOTS.find((h) => h.id === id);
+    if (!hotspot) return;
+
+    const action: ApartmentPendingAction = {
+      hotspotId: id,
+      verb: activeVerb,
+      withItem: selectedItemId,
+    };
+
+    const dist = Math.hypot(
+      hotspot.standPoint.x - posRef.current.x,
+      hotspot.standPoint.y - posRef.current.y
+    );
+
+    if (dist < 18) {
+      executeApartmentHotspotAction(action);
+    } else {
+      walkToApartmentPoint(hotspot.standPoint, action);
+    }
+  };
+
+  const handleApartmentHotspotContextMenu = (id: ApartmentHotspotId) => {
+    if (transitionState.phase !== 'none') return;
+    executeApartmentHotspotAction({ hotspotId: id, verb: 'look' });
+  };
+
   const handleHotspotClick = (id: SceneHotspotId) => {
     const hotspot = SCENE_HOTSPOTS.find((h) => h.id === id);
     if (!hotspot) return;
@@ -5380,6 +5926,20 @@ export const CyberpunkAdventure: React.FC = () => {
         setActiveConversation((prev) => (prev ? { ...prev, speaker: 'STAMMGAST // NEON-LOUNGE', text: line } : prev));
         break;
       }
+      case 'cafe-barkeeper': {
+        tronSounds.playBeep();
+        const line =
+          CAFE_BARKEEPER_DIALOGUES[
+            barkeeperDialogueIndexRef.current % CAFE_BARKEEPER_DIALOGUES.length
+          ];
+        barkeeperDialogueIndexRef.current += 1;
+        setDialogSpeaker('JAX // BARKEEPER');
+        setDialogText(line);
+        setActiveConversation((prev) =>
+          prev ? { ...prev, speaker: 'JAX // BARKEEPER', text: line } : prev
+        );
+        break;
+      }
       case 'gasse-karton-npc': {
         tronSounds.playTick(680);
         const line =
@@ -5426,6 +5986,14 @@ export const CyberpunkAdventure: React.FC = () => {
       setActiveConversation(null);
       setCityMapMode('taxi');
       setIsCityMapOpen(true);
+    } else if (activeConversation.npcId === 'cafe-barkeeper') {
+      setActiveConversation(null);
+      tronSounds.playServoOpen();
+      setIsCoffeeBrewed(true);
+      setDialogSpeaker('JAX // BARKEEPER');
+      setDialogText(
+        '„Kommt sofort, Kai!“ Zischhh – Jax zapft dir einen dampfenden Synth-Espresso und schiebt die Tasse über die Theke.'
+      );
     }
   };
 
@@ -5469,12 +6037,144 @@ export const CyberpunkAdventure: React.FC = () => {
     });
   };
 
+  type QuickJumpSceneId =
+    | 'apartment'
+    | 'elevator'
+    | 'lobby'
+    | 'downtown'
+    | 'cafe'
+    | 'gasse'
+    | 'parkhaus'
+    | 'hafen';
+
+  const QUICK_JUMP_SCENES: Array<{ id: QuickJumpSceneId; label: string; shortLabel: string }> = [
+    { id: 'apartment', label: '01 · Kais Apartment (3B)', shortLabel: 'Apartment' },
+    { id: 'elevator', label: '02 · Aufzugkabine', shortLabel: 'Aufzug' },
+    { id: 'lobby', label: '03 · ROOMS Lobby', shortLabel: 'Lobby' },
+    { id: 'downtown', label: '04 · Downtown (Kreuzung)', shortLabel: 'Downtown' },
+    { id: 'cafe', label: '05 · Cyber-Café', shortLabel: 'Cyber-Café' },
+    { id: 'gasse', label: '06 · Seitengasse', shortLabel: 'Seitengasse' },
+    { id: 'parkhaus', label: '07 · Parkhaus-Einfahrt', shortLabel: 'Parkhaus' },
+    { id: 'hafen', label: '08 · Hafen-Terminal', shortLabel: 'Hafen' },
+  ];
+
+  const handleQuickJumpScene = (targetScene: QuickJumpSceneId) => {
+    setIsScenePickerOpen(false);
+    tronSounds.playHologramBoot();
+    clearTransitTimers();
+    clearCafeDoorCloseTimer();
+    clearApartmentDoorCloseTimer();
+    clearElevatorTimers();
+    setTransitionState({ phase: 'none', label: '', subtitle: '' });
+    setActiveConversation(null);
+    setPendingDestination(null);
+    setTaxiState('idle');
+    setTaxiPos(TAXI_START_POS);
+    setIsInTaxi(false);
+    setIsBoardingAnim(false);
+    setIsCityMapOpen(false);
+    setIsFoodtruckOpen(false);
+    setIsShopNoteOpen(false);
+    setIsHoloPanelOpen(false);
+    cancelHarborFishing();
+    resetHarborZoom();
+
+    targetRef.current = null;
+    waypointsRef.current = [];
+    pendingActionRef.current = null;
+    harborPendingActionRef.current = null;
+    cafePendingActionRef.current = null;
+    gassePendingActionRef.current = null;
+    lobbyPendingActionRef.current = null;
+    elevatorPendingActionRef.current = null;
+    parkhausPendingActionRef.current = null;
+    apartmentPendingActionRef.current = null;
+
+    setWalkTarget(null);
+    setHarborWalkTarget(null);
+    setCafeWalkTarget(null);
+    setGasseWalkTarget(null);
+    setLobbyWalkTarget(null);
+    setElevatorWalkTarget(null);
+    setParkhausWalkTarget(null);
+    setApartmentWalkTarget(null);
+
+    setHoveredHotspot(null);
+    setHoveredHarborHotspot(null);
+    setHoveredCafeHotspot(null);
+    setHoveredGasseHotspot(null);
+    setHoveredLobbyHotspot(null);
+    setHoveredElevatorHotspot(null);
+    setHoveredElevatorPanelControl(null);
+    setHoveredParkhausHotspot(null);
+    setHoveredApartmentHotspot(null);
+
+    let startPoint: Point = { ...APARTMENT_START_POS };
+    let nextBodyFacing: 'se' | 'sw' = 'se';
+    let nextGazeFacing: 'se' | 'sw' = 'se';
+
+    switch (targetScene) {
+      case 'apartment':
+        startPoint = { ...APARTMENT_START_POS };
+        setApartmentPlayerPos(startPoint);
+        break;
+      case 'elevator':
+        startPoint = { ...ELEVATOR_START_POS };
+        setElevatorPlayerPos(startPoint);
+        nextGazeFacing = 'sw';
+        setIsElevatorOpen(true);
+        setIsElevatorCabinDoorOpen(true);
+        setIsElevatorMoving(false);
+        setElevatorTargetFloor(null);
+        setIsElevatorIntercomActive(false);
+        break;
+      case 'lobby':
+        startPoint = { ...LOBBY_START_POS };
+        setLobbyPlayerPos(startPoint);
+        break;
+      case 'downtown':
+        startPoint = { x: 485, y: 580 };
+        setPlayerPos(startPoint);
+        break;
+      case 'cafe':
+        startPoint = { ...CAFE_START_POS };
+        setCafePlayerPos(startPoint);
+        setIsCafeDrugsMode(false);
+        break;
+      case 'gasse':
+        startPoint = { ...GASSE_START_POS };
+        setGassePlayerPos(startPoint);
+        break;
+      case 'parkhaus':
+        startPoint = { ...PARKHAUS_START_POS };
+        setParkhausPlayerPos(startPoint);
+        break;
+      case 'hafen':
+        startPoint = { ...HARBOR_START_POS };
+        setHarborPlayerPos(startPoint);
+        nextGazeFacing = 'sw';
+        break;
+    }
+
+    posRef.current = startPoint;
+    bodyFacingRef.current = nextBodyFacing;
+    setBodyFacing(nextBodyFacing);
+    setGazeFacing(nextGazeFacing);
+    setIsWalking(false);
+    applyPlayerDomState(false, nextBodyFacing, nextGazeFacing);
+    setCurrentLocation(targetScene);
+
+    const meta = LOCATION_META[targetScene];
+    setDialogSpeaker(`KAI // ${meta.name}`);
+    setDialogText(meta.arrivalText);
+  };
+
   const handleResetScene = () => {
     tronSounds.playTick();
     clearTransitTimers();
     setActiveConversation(null);
     setTransitionState({ phase: 'none', label: '', subtitle: '' });
-    setCurrentLocation('downtown');
+    setCurrentLocation('apartment');
     setPendingDestination(null);
     targetRef.current = null;
     waypointsRef.current = [];
@@ -5488,7 +6188,8 @@ export const CyberpunkAdventure: React.FC = () => {
     lobbyPendingActionRef.current = null;
     elevatorPendingActionRef.current = null;
     parkhausPendingActionRef.current = null;
-    posRef.current = { x: 485, y: 580 };
+    apartmentPendingActionRef.current = null;
+    posRef.current = { ...APARTMENT_START_POS };
     setPlayerPos({ x: 485, y: 580 });
     setHarborPlayerPos({ ...HARBOR_START_POS });
     setCafePlayerPos({ ...CAFE_START_POS });
@@ -5496,11 +6197,12 @@ export const CyberpunkAdventure: React.FC = () => {
     setLobbyPlayerPos({ ...LOBBY_START_POS });
     setElevatorPlayerPos({ ...ELEVATOR_START_POS });
     setParkhausPlayerPos({ ...PARKHAUS_START_POS });
+    setApartmentPlayerPos({ ...APARTMENT_START_POS });
     bodyFacingRef.current = 'se';
     setBodyFacing('se');
-    setGazeFacing('sw');
+    setGazeFacing('se');
     setIsWalking(false);
-    applyPlayerDomState(false, 'se', 'sw');
+    applyPlayerDomState(false, 'se', 'se');
     setWalkTarget(null);
     setHarborWalkTarget(null);
     setCafeWalkTarget(null);
@@ -5508,6 +6210,7 @@ export const CyberpunkAdventure: React.FC = () => {
     setLobbyWalkTarget(null);
     setElevatorWalkTarget(null);
     setParkhausWalkTarget(null);
+    setApartmentWalkTarget(null);
     setHoveredHarborHotspot(null);
     setHoveredCafeHotspot(null);
     setHoveredGasseHotspot(null);
@@ -5515,13 +6218,16 @@ export const CyberpunkAdventure: React.FC = () => {
     setHoveredElevatorHotspot(null);
     setHoveredElevatorPanelControl(null);
     setHoveredParkhausHotspot(null);
+    setHoveredApartmentHotspot(null);
+    setIsApartmentAmbientBoosted(false);
+    setIsHoloPanelOpen(false);
     setInventory([]);
     setSelectedItemId(null);
     setIsBarrierOpen(false);
     setIsCafeDoorOpen(false);
     setIsApartmentDoorOpen(false);
     setIsElevatorOpen(false);
-    setElevatorFloor('G');
+    setElevatorFloor('3');
     setElevatorTargetFloor(null);
     setIsElevatorCabinDoorOpen(true);
     setIsElevatorMoving(false);
@@ -5580,9 +6286,9 @@ export const CyberpunkAdventure: React.FC = () => {
     });
     setIsRobotHovered(false);
     setActiveVerb('use');
-    setDialogSpeaker('KAI // PROTAGONIST');
+    setDialogSpeaker('KAI // APARTMENT 3B');
     setDialogText(
-      'Szene zurückgesetzt. Klicke auf die Straße zum Laufen oder untersuche die Gebäude in Sektor 7.'
+      'Szene zurückgesetzt. Du stehst wieder in deinem Apartment (3B) – erkunde das Zimmer oder geh rechts unten hinaus zum Aufzug.'
     );
   };
 
@@ -5636,6 +6342,11 @@ export const CyberpunkAdventure: React.FC = () => {
     Math.min(1.12, 0.58 + ((parkhausPlayerPos.y - 966) / 160) * 0.54)
   );
 
+  const apartmentDepthScale = Math.max(
+    0.86,
+    Math.min(1.12, 0.86 + ((apartmentPlayerPos.y - 568) / 214) * 0.26)
+  );
+
   const hoveredHotspotDef = hoveredHotspot
     ? SCENE_HOTSPOTS.find((h) => h.id === hoveredHotspot)
     : null;
@@ -5662,6 +6373,10 @@ export const CyberpunkAdventure: React.FC = () => {
 
   const hoveredParkhausHotspotDef = hoveredParkhausHotspot
     ? PARKHAUS_HOTSPOTS.find((h) => h.id === hoveredParkhausHotspot)
+    : null;
+
+  const hoveredApartmentHotspotDef = hoveredApartmentHotspot
+    ? APARTMENT_HOTSPOTS.find((h) => h.id === hoveredApartmentHotspot)
     : null;
 
   const renderItemIcon = (icon: InventoryItem['icon']) => {
@@ -5781,12 +6496,16 @@ export const CyberpunkAdventure: React.FC = () => {
                 ? `Parkhaus Pos: (${Math.round(parkhausPlayerPos.x)}, ${Math.round(parkhausPlayerPos.y)}) · ${
                     isWalking ? 'LÄUFT' : 'BEREIT'
                   }`
+                : currentLocation === 'apartment'
+                ? `Apartment 3B · Pos: (${Math.round(apartmentPlayerPos.x)}, ${Math.round(
+                    apartmentPlayerPos.y
+                  )}) · ${isWalking ? 'LÄUFT' : 'BEREIT'}`
                 : LOCATION_META[currentLocation].subtitle}
             </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Quest Progress Indicators */}
           <div className="hidden md:flex items-center gap-3 mr-2 text-xs font-mono-code">
             <span className={isBarrierOpen ? 'text-emerald-400 flex items-center gap-1' : 'text-slate-400'}>
@@ -5798,6 +6517,69 @@ export const CyberpunkAdventure: React.FC = () => {
               {isCafeDoorOpen && <CheckCircle2 className="w-3.5 h-3.5" />}
               Café-Tür {isCafeDoorOpen ? 'Offen' : 'Geschlossen'}
             </span>
+          </div>
+
+          {/* Schnell-Szenenauswahl */}
+          <div className="relative z-30">
+            <button
+              type="button"
+              onClick={() => {
+                tronSounds.playTick();
+                setIsScenePickerOpen((prev) => !prev);
+              }}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono-code border transition-colors cursor-pointer ${
+                isScenePickerOpen
+                  ? 'border-cyan-400 bg-cyan-950/90 text-white shadow-[0_0_12px_rgba(0,242,255,0.28)]'
+                  : 'border-cyan-500/45 bg-black/60 text-cyan-200 hover:border-cyan-400 hover:bg-cyan-950/50'
+              }`}
+              title="Direkt zu einer Szene springen"
+            >
+              <MapPin className="w-3.5 h-3.5 text-cyan-400" />
+              <span>
+                {QUICK_JUMP_SCENES.find((s) => s.id === currentLocation)?.shortLabel ?? 'Szene'}
+              </span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 text-cyan-400/80 transition-transform ${
+                  isScenePickerOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            {isScenePickerOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setIsScenePickerOpen(false)}
+                />
+                <div className="absolute right-0 mt-1.5 w-60 rounded-xl border border-cyan-400/60 bg-[#050a16]/98 backdrop-blur-md shadow-[0_0_28px_rgba(0,242,255,0.28)] p-1.5 z-50">
+                  <div className="px-2.5 py-1 text-[10px] font-orbitron tracking-wider text-cyan-400/80 border-b border-cyan-500/20 mb-1">
+                    SZENEN-AUSWAHL
+                  </div>
+                  <div className="flex flex-col gap-0.5 max-h-72 overflow-y-auto">
+                    {QUICK_JUMP_SCENES.map((scene) => {
+                      const isActive = currentLocation === scene.id;
+                      return (
+                        <button
+                          key={scene.id}
+                          type="button"
+                          onClick={() => handleQuickJumpScene(scene.id)}
+                          className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-mono-code transition-colors flex items-center justify-between cursor-pointer ${
+                            isActive
+                              ? 'bg-cyan-500/20 text-white border border-cyan-400/60 font-semibold'
+                              : 'text-slate-300 hover:bg-cyan-950/70 hover:text-cyan-100 border border-transparent'
+                          }`}
+                        >
+                          <span>{scene.label}</span>
+                          {isActive && (
+                            <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_6px_#00f3ff]" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
+            )}
           </div>
 
           <button
@@ -6550,6 +7332,8 @@ export const CyberpunkAdventure: React.FC = () => {
                     : hoveredElevatorHotspotDef?.id === 'elevator-door' && activeVerb === 'use'
                     ? isElevatorCabinDoorOpen && elevatorFloor === 'G'
                       ? 'Aussteigen: Zurück in die ROOMS Lobby'
+                      : isElevatorCabinDoorOpen && elevatorFloor === '3'
+                      ? 'Aussteigen: Kais Apartment (3B) betreten'
                       : isElevatorCabinDoorOpen
                       ? `Hinaussehen: Etage ${elevatorFloor}`
                       : 'Aufzugtür öffnen'
@@ -6648,6 +7432,83 @@ export const CyberpunkAdventure: React.FC = () => {
                 </button>
               </div>
             </div>
+          ) : currentLocation === 'apartment' ? (
+            <div
+              onClick={handleApartmentStageClick}
+              className="relative w-full h-full bg-[#090d14] flex items-center justify-center cursor-crosshair"
+            >
+              <div ref={apartmentStageRef} className="relative w-full aspect-[1200/800]">
+                <ApartmentScene
+                  isAmbientBoosted={isApartmentAmbientBoosted}
+                  showHotspots={showHotspots}
+                  renderFurnitureInScene={apartmentPlayerPos.y >= 686}
+                  hoveredHotspot={hoveredApartmentHotspot}
+                  onHotspotHover={setHoveredApartmentHotspot}
+                  onHotspotClick={handleApartmentHotspotClick}
+                  onHotspotContextMenu={handleApartmentHotspotContextMenu}
+                  walkTarget={apartmentWalkTarget}
+                />
+                {/* Walkable Protagonist inside Kai's Apartment (1200x800 SVG space) */}
+                <div
+                  className="absolute pointer-events-none z-20"
+                  style={{
+                    left: `${(apartmentPlayerPos.x / 1200) * 100}%`,
+                    top: `${(apartmentPlayerPos.y / 800) * 100}%`,
+                    width: `${(196 / 1200) * 100}%`,
+                    height: `${(392 / 800) * 100}%`,
+                    transform: `translate(-51.25%, -94.06%) scale(${apartmentDepthScale})`,
+                    transformOrigin: '51.25% 94.06%',
+                  }}
+                >
+                  <Protagonist ref={playerRef} id="apartment-protagonist" />
+                </div>
+                {apartmentPlayerPos.y < 686 && (
+                  <div className="absolute inset-0 z-[25] pointer-events-none">
+                    <ApartmentFurnitureForegroundOverlay
+                      showHotspots={showHotspots}
+                      hoveredHotspot={hoveredApartmentHotspot}
+                      onHotspotHover={setHoveredApartmentHotspot}
+                      onHotspotClick={handleApartmentHotspotClick}
+                      onHotspotContextMenu={handleApartmentHotspotContextMenu}
+                    />
+                  </div>
+                )}
+              </div>
+
+              {(hoveredApartmentHotspotDef || selectedItemId) && (
+                <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 pointer-events-none px-3.5 py-1.5 rounded-lg bg-[#040914]/95 border border-cyan-400/70 text-xs font-mono-code text-cyan-100 shadow-[0_0_16px_rgba(0,240,255,0.3)] whitespace-nowrap">
+                  {selectedItemId && hoveredApartmentHotspotDef
+                    ? `Benutze ${INVENTORY_ITEMS[selectedItemId].name} mit ${hoveredApartmentHotspotDef.label}`
+                    : selectedItemId
+                    ? `Wähle Ziel für: ${INVENTORY_ITEMS[selectedItemId].name}`
+                    : hoveredApartmentHotspotDef?.id === 'apt-exit' && activeVerb === 'use'
+                    ? 'Verlassen: Zum Aufzug (Etage 3)'
+                    : hoveredApartmentHotspotDef?.id === 'apt-holopanel' &&
+                      (activeVerb === 'use' || activeVerb === 'open')
+                    ? 'Anzeigen: Wand-Holo-Panel'
+                    : `${getVerbPrefix(activeVerb)}: ${hoveredApartmentHotspotDef!.label}`}
+                </div>
+              )}
+
+              {/* Top-left Apartment Badge & Exit to Elevator Button */}
+              <div className="absolute top-3 left-3 right-3 z-30 flex items-center justify-between gap-3 pointer-events-none">
+                <div className="px-3 py-1.5 rounded-lg border border-cyan-400/40 bg-[#040914]/85 backdrop-blur-sm text-xs font-mono-code text-cyan-200">
+                  <span className="font-orbitron font-bold text-white mr-2">APARTMENT 3B</span>
+                  <span className="text-emerald-400">Wohnblock ROOMS · 3. Etage</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleExitApartment();
+                  }}
+                  className="pointer-events-auto flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-emerald-400/70 bg-[#051412]/90 hover:bg-emerald-950/90 hover:border-white text-emerald-100 text-xs font-orbitron font-bold tracking-wider transition-colors cursor-pointer shadow-[0_0_14px_rgba(57,255,156,0.28)]"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Zum Aufzug (Etage 3)</span>
+                </button>
+              </div>
+            </div>
           ) : (
             /* Stylized TRON Arrival Card for Sectors without dedicated scene SVG yet */
             <div className="relative w-full h-full bg-[#030712] flex flex-col items-center justify-center p-6 text-center">
@@ -6700,6 +7561,15 @@ export const CyberpunkAdventure: React.FC = () => {
           {/* Shop Window Note Close-up SVG Modal (also re-openable from inventory) */}
           {isShopNoteOpen && (
             <ShopNoteModal onClose={() => setIsShopNoteOpen(false)} />
+          )}
+
+          {/* Apartment Wall Holo-Panel Close-up (Weather, Date & Kai's Appointments) */}
+          {isHoloPanelOpen && (
+            <HoloPanelModal
+              isRaining={isRaining}
+              hasReadContactPad={hasReadContactPad}
+              onClose={() => setIsHoloPanelOpen(false)}
+            />
           )}
 
           {/* Cinematic Film Transition Curtain & Location Title Card */}

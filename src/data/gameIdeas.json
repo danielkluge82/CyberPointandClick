@@ -1,0 +1,126 @@
+{
+  "updatedAt": 1,
+  "ideas": [
+    {
+      "id": "idea-pyramid",
+      "category": "item",
+      "title": "Handliche Pyramide",
+      "details": "Kombiniert mit Wasser entsteht daraus ein optisches Prisma (z. B. für Licht- oder Laser-Rätsel).",
+      "status": "idea",
+      "createdAt": 1
+    },
+    {
+      "id": "idea-magnet",
+      "category": "item",
+      "title": "Magnet",
+      "details": "Kann metallische Kleinteile anziehen oder zusammen mit einem Seil zu einer Magnetangel kombiniert werden.",
+      "status": "idea",
+      "createdAt": 2
+    },
+    {
+      "id": "idea-rope",
+      "category": "item",
+      "title": "Seil",
+      "details": "Nützlich für Schächte, Dächer oder als Basis-Material für die Kombination mit dem Magneten.",
+      "status": "idea",
+      "createdAt": 3
+    },
+    {
+      "id": "idea-magnet-rod",
+      "category": "interaction",
+      "title": "Magnetangel (Magnet + Seil)",
+      "details": "Item-Kombination: Aus Magnet und Seil eine Magnetangel bauen, um z. B. Metallobjekte aus dem Gully, Hafenwasser oder engen Spalten zu angeln.",
+      "status": "idea",
+      "createdAt": 4
+    },
+    {
+      "id": "idea-battery",
+      "category": "item",
+      "title": "Batterie",
+      "details": "Tragbare Energiezelle, um stromlose Geräte, Scanner oder verlassene Terminals kurzzeitig zu betreiben.",
+      "status": "idea",
+      "createdAt": 5
+    },
+    {
+      "id": "idea-wire",
+      "category": "item",
+      "title": "Metalldraht",
+      "details": "Zum Überbrücken von Kontakten, Reparieren von Schaltungen oder zum Öffnen einfacher Mechanismen.",
+      "status": "idea",
+      "createdAt": 6
+    },
+    {
+      "id": "idea-coin",
+      "category": "item",
+      "title": "Geldstück",
+      "details": "Alte Münze / Token – passend für den alten Automaten.",
+      "status": "idea",
+      "createdAt": 7
+    },
+    {
+      "id": "idea-vending",
+      "category": "interaction",
+      "title": "Alter Automat (funktioniert mit Geldstück)",
+      "details": "Mechanischer Retro-Automat in einer Gasse oder Halle, der nur durch Einwerfen des Geldstücks ein benötigtes Objekt ausgibt.",
+      "status": "idea",
+      "createdAt": 8
+    },
+    {
+      "id": "idea-water-prism",
+      "category": "interaction",
+      "title": "Handliche Pyramide + Wasser → Prisma",
+      "details": "Durch Wasser benetzt oder gefüllt wirkt die Pyramide als Prisma und spaltet Lichtstrahlen auf (z. B. für einen Geheimcode oder Sensor).",
+      "status": "idea",
+      "createdAt": 9
+    },
+    {
+      "id": "idea-kai-apt",
+      "category": "story",
+      "title": "Startszene in Kais Apartment („ROOMS“)",
+      "details": "Das Abenteuer startet in Kais eigener Wohnung im „ROOMS“-Gebäude, bevor er durch die linke Haustür in Sektor 7 tritt.",
+      "status": "done",
+      "createdAt": 10
+    },
+    {
+      "id": "idea-sewer",
+      "category": "story",
+      "title": "Kanalisation unter dem Gullideckel (569/637)",
+      "details": "Nach dem Aufhebeln mit dem Brecheisen führt die Leiter hinab in ein unterirdisches Wartungssystem.",
+      "status": "planned",
+      "createdAt": 11
+    },
+    {
+      "id": "idea-drugs-dialogue",
+      "category": "dialogue",
+      "title": "Café „CAFE / DRUGS“-Geheimnis",
+      "details": "Wenn man das seltene grüne „DRUGS“-Flackern am Schild gesehen hat, schaltet das neue Dialogoptionen im Café und bei Kontaktpersonen frei.",
+      "status": "done",
+      "createdAt": 12
+    }
+  ],
+  "positions": {
+    "idea-pyramid": { "x": 60, "y": 70 },
+    "idea-water-prism": { "x": 370, "y": 70 },
+    "idea-magnet": { "x": 60, "y": 215 },
+    "idea-rope": { "x": 60, "y": 345 },
+    "idea-magnet-rod": { "x": 370, "y": 275 },
+    "idea-sewer": { "x": 700, "y": 275 },
+    "idea-coin": { "x": 60, "y": 500 },
+    "idea-vending": { "x": 370, "y": 500 },
+    "idea-wire": { "x": 60, "y": 635 },
+    "idea-battery": { "x": 370, "y": 635 },
+    "idea-kai-apt": { "x": 700, "y": 95 },
+    "idea-drugs-dialogue": { "x": 1010, "y": 95 }
+  },
+  "links": [
+    { "id": "link-1", "fromId": "idea-pyramid", "toId": "idea-water-prism", "type": "combines" },
+    { "id": "link-2", "fromId": "idea-magnet", "toId": "idea-magnet-rod", "type": "combines" },
+    { "id": "link-3", "fromId": "idea-rope", "toId": "idea-magnet-rod", "type": "combines" },
+    { "id": "link-4", "fromId": "idea-magnet-rod", "toId": "idea-sewer", "type": "unlocks" },
+    { "id": "link-5", "fromId": "idea-kai-apt", "toId": "idea-sewer", "type": "leads_to" },
+    { "id": "link-6", "fromId": "idea-coin", "toId": "idea-vending", "type": "unlocks" },
+    { "id": "link-7", "fromId": "idea-wire", "toId": "idea-battery", "type": "combines" },
+    { "id": "link-8", "fromId": "idea-battery", "toId": "idea-vending", "type": "relates" },
+    { "id": "link-9", "fromId": "idea-kai-apt", "toId": "idea-drugs-dialogue", "type": "leads_to" }
+  ]
+}
