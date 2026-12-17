@@ -15,6 +15,45 @@
   </head>
   <body style="background-color: #020610; color: #e2f1ff;">
     <div id="root"></div>
+    <script>
+      (function () {
+        var shown = false;
+        function showBootError(title, detail) {
+          if (shown || window.__NEON_GRID_BOOTED__) return;
+          var root = document.getElementById('root');
+          if (!root || root.childNodes.length > 0) return;
+          shown = true;
+          root.innerHTML =
+            '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;font-family:monospace;background:#020610;color:#e2f1ff;">' +
+            '<div style="max-width:560px;width:100%;border:1px solid rgba(0,242,255,0.45);background:#050a16;border-radius:16px;padding:24px;box-shadow:0 0 30px rgba(0,242,255,0.16);">' +
+            '<div style="color:#00f2ff;font-weight:700;font-size:15px;letter-spacing:0.08em;margin-bottom:10px;">NEON::GRID // START-HINWEIS</div>' +
+            '<p style="font-size:13px;line-height:1.55;margin:0 0 12px;color:#cbd5e1;">' + title + '</p>' +
+            '<div style="font-size:12px;line-height:1.5;color:#94a3b8;background:#020610;border:1px solid rgba(0,242,255,0.2);border-radius:10px;padding:12px;">' + detail + '</div>' +
+            '</div></div>';
+        }
+        window.addEventListener('error', function (e) {
+          if (window.__NEON_GRID_BOOTED__) return;
+          var target = e && e.target;
+          if (target && target !== window && target.tagName && target.tagName !== 'SCRIPT') return;
+          var msg = (e && e.message)
+            ? e.message
+            : (target && target.src ? 'Skript konnte nicht geladen werden: ' + target.src : 'Skript konnte nicht geladen werden.');
+          showBootError(
+            'Die App konnte nicht gestartet werden (vermutlich wurde die unkompilierte Quell-Datei statt des Vite-Builds geladen).',
+            'Fehler: ' + String(msg).replace(/[<>&]/g, '') +
+              '<br><br>Bei GitHub Pages: Unter <b>Settings → Pages → Source</b> bitte auf <b>GitHub Actions</b> umstellen, damit der Workflow <code>dist/</code> baut.'
+          );
+        }, true);
+        window.setTimeout(function () {
+          if (!window.__NEON_GRID_BOOTED__) {
+            showBootError(
+              'Die Spieloberfläche wurde nicht initialisiert – auf GitHub Pages wird wahrscheinlich noch der Branch-Root statt des gebauten <code>dist/</code>-Ordners ausgeliefert.',
+              'Lösung für GitHub Pages:<br>1. Im GitHub-Repository <b>Settings → Pages → Build and deployment → Source</b> auf <b>GitHub Actions</b> stellen.<br>2. Danach unter <b>Actions</b> den Workflow „Deploy to GitHub Pages“ einmal ausführen.'
+            );
+          }
+        }, 2600);
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

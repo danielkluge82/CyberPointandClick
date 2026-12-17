@@ -1,0 +1,588 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1376 768" width="1376" height="768">
+  <defs>
+    <!-- Ambient and Surface Gradients -->
+    <linearGradient id="bgWallGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#070a0f"/>
+      <stop offset="50%" stop-color="#0c121c"/>
+      <stop offset="100%" stop-color="#05080c"/>
+    </linearGradient>
+
+    <linearGradient id="ceilingGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#05070a"/>
+      <stop offset="100%" stop-color="#101824"/>
+    </linearGradient>
+
+    <linearGradient id="floorGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#070b10"/>
+      <stop offset="30%" stop-color="#0d1520"/>
+      <stop offset="100%" stop-color="#06090e"/>
+    </linearGradient>
+
+    <linearGradient id="pillarSide" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#161f2c"/>
+      <stop offset="70%" stop-color="#1e2938"/>
+      <stop offset="100%" stop-color="#111822"/>
+    </linearGradient>
+
+    <linearGradient id="pillarDark" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0c1118"/>
+      <stop offset="100%" stop-color="#151e2a"/>
+    </linearGradient>
+
+    <!-- Neon Gradients -->
+    <linearGradient id="cyanNeon" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="25%" stop-color="#5ceeff"/>
+      <stop offset="75%" stop-color="#00d8ff"/>
+      <stop offset="100%" stop-color="#0095b3"/>
+    </linearGradient>
+
+    <linearGradient id="orangeNeon" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fff0d6"/>
+      <stop offset="30%" stop-color="#ff9d3b"/>
+      <stop offset="75%" stop-color="#ff6a00"/>
+      <stop offset="100%" stop-color="#b83b00"/>
+    </linearGradient>
+
+    <linearGradient id="cyanReflect" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#00e5ff" stop-opacity="0.45"/>
+      <stop offset="60%" stop-color="#00b8d4" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#00e5ff" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="orangeReflect" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ff7700" stop-opacity="0.42"/>
+      <stop offset="60%" stop-color="#ff5500" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#ff7700" stop-opacity="0"/>
+    </linearGradient>
+
+    <linearGradient id="carBodyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#283546"/>
+      <stop offset="40%" stop-color="#121822"/>
+      <stop offset="100%" stop-color="#070a0f"/>
+    </linearGradient>
+
+    <linearGradient id="glassGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#385473" stop-opacity="0.85"/>
+      <stop offset="50%" stop-color="#101b29" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#050911" stop-opacity="0.98"/>
+    </linearGradient>
+
+    <radialGradient id="vanishingGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#00e5ff" stop-opacity="0.22"/>
+      <stop offset="45%" stop-color="#ff7700" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="holoSignBg" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#00e5ff" stop-opacity="0.25"/>
+      <stop offset="80%" stop-color="#0095b3" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#00e5ff" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Glow Filters -->
+    <filter id="glowCyan" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="4" result="blur1"/>
+      <feGaussianBlur stdDeviation="10" result="blur2"/>
+      <feMerge>
+        <feMergeNode in="blur2"/>
+        <feMergeNode in="blur1"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <filter id="glowOrange" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="4" result="blur1"/>
+      <feGaussianBlur stdDeviation="10" result="blur2"/>
+      <feMerge>
+        <feMergeNode in="blur2"/>
+        <feMergeNode in="blur1"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="2.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <filter id="floorBlur" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+
+    <!-- Patterns -->
+    <pattern id="hazardStripes" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="6" height="12" fill="#e69500"/>
+      <rect x="6" width="6" height="12" fill="#11161d"/>
+    </pattern>
+
+    <pattern id="gridTexture" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1b2838" stroke-width="0.6" stroke-opacity="0.4"/>
+    </pattern>
+  </defs>
+
+  <!-- ==================== 1. BASE ARCHITECTURE ==================== -->
+  <!-- Background Walls -->
+  <rect x="0" y="0" width="1376" height="768" fill="url(#bgWallGrad)"/>
+  <rect x="0" y="0" width="1376" height="768" fill="url(#gridTexture)"/>
+
+  <!-- Vanishing Point Ambient Glow (Vanishing Point approx: 515, 392) -->
+  <ellipse cx="515" cy="392" rx="340" ry="180" fill="url(#vanishingGlow)"/>
+
+  <!-- Ceiling Plane -->
+  <polygon points="0,0 1376,0 680,365 445,365" fill="url(#ceilingGrad)"/>
+
+  <!-- Floor Plane -->
+  <polygon points="0,768 1376,768 680,415 445,415" fill="url(#floorGrad)"/>
+
+  <!-- Side Outer Walls -->
+  <polygon points="0,0 445,365 445,415 0,580" fill="#090e15"/>
+  <polygon points="1376,0 680,365 680,415 1376,620" fill="#090e15"/>
+
+  <!-- Back Wall (Exit / Barrier Zone) -->
+  <rect x="445" y="365" width="235" height="52" fill="#0b1119" stroke="#182332" stroke-width="1"/>
+  <!-- Red Exit Sign on Back Wall -->
+  <rect x="528" y="370" width="28" height="7" rx="1" fill="#ff2a2a" filter="url(#softGlow)"/>
+  <text x="542" y="375.5" font-family="monospace" font-size="5" fill="#ffffff" text-anchor="middle" font-weight="bold">EXIT</text>
+
+  <!-- ==================== 2. CEILING BEAMS, DUCTS & LIGHTS ==================== -->
+  <!-- Longitudinal Concrete Beams -->
+  <polygon points="180,0 245,0 482,365 468,365" fill="#131b26" stroke="#080c12" stroke-width="1"/>
+  <polygon points="365,0 420,0 502,365 492,365" fill="#16202d" stroke="#080c12" stroke-width="1"/>
+  <polygon points="550,0 605,0 532,365 524,365" fill="#16202d" stroke="#080c12" stroke-width="1"/>
+  <polygon points="755,0 820,0 568,365 556,365" fill="#141d29" stroke="#080c12" stroke-width="1"/>
+  <polygon points="990,0 1065,0 615,365 600,365" fill="#121a24" stroke="#080c12" stroke-width="1"/>
+
+  <!-- Transverse Ceiling Crossbeams & HVAC Ducts -->
+  <g fill="#121a24" stroke="#090d13" stroke-width="1.5">
+    <!-- Foreground Crossbeam -->
+    <polygon points="0,42 1376,42 1376,92 0,92"/>
+    <polygon points="0,92 1376,92 1320,108 40,108" fill="#0b1017"/>
+    <!-- Midground Crossbeam 1 -->
+    <polygon points="160,175 1130,175 1130,206 160,206"/>
+    <!-- Midground Crossbeam 2 -->
+    <polygon points="285,258 920,258 920,278 285,278"/>
+    <!-- Background Crossbeam 3 -->
+    <polygon points="368,312 785,312 785,325 368,325"/>
+    <!-- Far Crossbeam 4 -->
+    <polygon points="415,345 715,345 715,353 415,353"/>
+  </g>
+
+  <!-- Ceiling Ventilation Fan Housing (Center Foreground) -->
+  <ellipse cx="635" cy="95" rx="36" ry="11" fill="#090d13" stroke="#223042" stroke-width="2"/>
+  <ellipse cx="635" cy="95" rx="26" ry="7" fill="#131c28"/>
+  <path d="M615,95 L655,95 M635,88 L635,102 M621,90 L649,100 M621,100 L649,90" stroke="#26364a" stroke-width="2"/>
+
+  <!-- Ceiling Pipes & Cable Trays -->
+  <g stroke="#1f2d3d" stroke-width="3" fill="none">
+    <line x1="275" y1="0" x2="486" y2="365"/>
+    <line x1="283" y1="0" x2="488" y2="365"/>
+    <line x1="650" y1="0" x2="546" y2="365"/>
+    <line x1="875" y1="0" x2="585" y2="365"/>
+  </g>
+
+  <!-- Geometric Ceiling Neon Fixtures -->
+  <g filter="url(#glowCyan)">
+    <!-- Center X-Frame Light 1 -->
+    <polygon points="478,215 675,215 642,248 492,248" fill="none" stroke="#80f2ff" stroke-width="2.5"/>
+    <line x1="478" y1="215" x2="642" y2="248" stroke="#00e5ff" stroke-width="1.8"/>
+    <line x1="675" y1="215" x2="492" y2="248" stroke="#00e5ff" stroke-width="1.8"/>
+
+    <!-- Center Frame Light 2 -->
+    <polygon points="495,284 622,284 604,304 503,304" fill="none" stroke="#80f2ff" stroke-width="2"/>
+    <line x1="495" y1="284" x2="604" y2="304" stroke="#00e5ff" stroke-width="1.4"/>
+
+    <!-- Center Frame Light 3 -->
+    <polygon points="505,328 592,328 582,340 510,340" fill="none" stroke="#80f2ff" stroke-width="1.5"/>
+
+    <!-- Side Ceiling LED Strips -->
+    <line x1="0" y1="138" x2="95" y2="138" stroke="#b3f7ff" stroke-width="4"/>
+    <line x1="115" y1="215" x2="215" y2="215" stroke="#80f2ff" stroke-width="3"/>
+    <line x1="1205" y1="158" x2="1355" y2="158" stroke="#b3f7ff" stroke-width="4"/>
+    <line x1="945" y1="225" x2="1055" y2="225" stroke="#80f2ff" stroke-width="3"/>
+    <line x1="795" y1="282" x2="875" y2="282" stroke="#80f2ff" stroke-width="2.2"/>
+  </g>
+
+  <!-- ==================== 3. FLOOR REFLECTIONS & TRON GRID LINES ==================== -->
+  <!-- Blurred Ambient Light Pools on Wet Asphalt -->
+  <g filter="url(#floorBlur)">
+    <polygon points="150,768 380,768 475,415 455,415" fill="url(#cyanReflect)"/>
+    <polygon points="420,768 620,768 525,415 505,415" fill="url(#orangeReflect)"/>
+    <polygon points="740,768 1060,768 615,415 585,415" fill="url(#cyanReflect)"/>
+    <polygon points="1080,768 1376,768 675,415 645,415" fill="url(#orangeReflect)"/>
+    <ellipse cx="220" cy="610" rx="140" ry="30" fill="#ff7700" opacity="0.22"/>
+    <ellipse cx="1220" cy="615" rx="150" ry="32" fill="#00e5ff" opacity="0.25"/>
+    <ellipse cx="880" cy="525" rx="95" ry="18" fill="#00e5ff" opacity="0.22"/>
+  </g>
+
+  <!-- Perspective Lane Divider Lines (Cyan) -->
+  <g filter="url(#glowCyan)" stroke="#70f0ff" stroke-linecap="round">
+    <!-- Left Lane Main Border -->
+    <line x1="365" y1="768" x2="482" y2="415" stroke-width="4.5"/>
+    <line x1="382" y1="768" x2="486" y2="415" stroke-width="2" stroke-dasharray="28 18"/>
+
+    <!-- Center Dashed Lane Line -->
+    <line x1="642" y1="768" x2="528" y2="415" stroke-width="4.5" stroke-dasharray="55 42"/>
+
+    <!-- Right Lane Main Border -->
+    <line x1="948" y1="768" x2="585" y2="415" stroke-width="4.5"/>
+    <line x1="1085" y1="768" x2="615" y2="415" stroke-width="3"/>
+
+    <!-- Parking Bay Dividers (Left Side) -->
+    <line x1="0" y1="680" x2="365" y2="680" stroke-width="4"/>
+    <line x1="165" y1="680" x2="225" y2="735" stroke-width="4"/>
+    <line x1="250" y1="585" x2="412" y2="585" stroke-width="3"/>
+    <line x1="340" y1="515" x2="442" y2="515" stroke-width="2.2"/>
+
+    <!-- Parking Bay Dividers (Right Side) -->
+    <line x1="948" y1="635" x2="1376" y2="635" stroke-width="4"/>
+    <line x1="1075" y1="635" x2="1175" y2="715" stroke-width="4"/>
+    <line x1="815" y1="548" x2="1120" y2="548" stroke-width="3"/>
+    <line x1="715" y1="490" x2="910" y2="490" stroke-width="2.2"/>
+  </g>
+
+  <!-- Circuit-Style Orange Floor Trace (Left Center) -->
+  <g filter="url(#glowOrange)" fill="none" stroke="#ff9429" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="482,768 455,675 498,645 478,565 502,540 492,465" stroke-width="4"/>
+    <polyline points="494,768 468,680 508,650 489,570" stroke-width="2" opacity="0.8"/>
+  </g>
+
+  <!-- Floor Directional Arrows & Chevrons (Cyan) -->
+  <g filter="url(#glowCyan)" fill="none" stroke="#85f4ff" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Main Downward/Forward Arrow Center -->
+    <line x1="598" y1="560" x2="612" y2="618" stroke-width="5"/>
+    <polyline points="578,602 612,620 638,598" stroke-width="5"/>
+
+    <!-- Right Lane Triple Chevrons -->
+    <polyline points="785,575 815,562 855,574" stroke-width="4"/>
+    <polyline points="795,588 825,575 865,587" stroke-width="4"/>
+    <polyline points="805,601 835,588 875,600" stroke-width="4"/>
+
+    <!-- Left Lane Chevron & Bay Code -->
+    <polyline points="265,612 315,602 335,620" stroke-width="3.5"/>
+    <text x="235" y="638" font-family="monospace" font-size="18" fill="#85f4ff" transform="skewX(-25)">08</text>
+    <text x="1215" y="685" font-family="monospace" font-size="22" fill="#85f4ff" transform="skewX(32)">B3</text>
+  </g>
+
+  <!-- ==================== 4. SINGLE EXIT BARRIER GATE (BACKGROUND CENTER) ==================== -->
+  <!-- Requested: ONLY ONE BARRIER ("bitte nur eine Schranke") -->
+  <g id="single-barrier">
+    <!-- Concrete Island Base -->
+    <polygon points="482,422 572,422 568,416 486,416" fill="#1d2836" stroke="#0b1017" stroke-width="1"/>
+    <!-- Left Housing Pedestal -->
+    <rect x="490" y="394" width="14" height="24" rx="2" fill="#16202c" stroke="#2d3e54" stroke-width="1"/>
+    <rect x="493" y="397" width="8" height="5" fill="#ff9429" filter="url(#softGlow)"/>
+    <circle cx="497" cy="408" r="2" fill="#00e5ff" filter="url(#softGlow)"/>
+
+    <!-- Single Barrier Boom Arm -->
+    <rect x="504" y="399" width="60" height="3.5" rx="1" fill="#e8f1f8"/>
+    <!-- Glowing Orange/Red LED Strip along the Single Barrier Arm -->
+    <line x1="505" y1="400.8" x2="563" y2="400.8" stroke="#ff6a00" stroke-width="2" filter="url(#glowOrange)"/>
+    <!-- End Support Rest -->
+    <rect x="562" y="401" width="4" height="17" fill="#16202c"/>
+  </g>
+
+  <!-- ==================== 5. STRUCTURAL PILLARS & HOLOGRAPHIC BAY SIGNS ==================== -->
+  <!-- LEFT ROW OF PILLARS (Back to Front) -->
+  <!-- Pillar L4 (Far) -->
+  <g>
+    <rect x="448" y="318" width="14" height="112" fill="url(#pillarSide)"/>
+    <line x1="455" y1="335" x2="455" y2="380" stroke="#00e5ff" stroke-width="2.5" filter="url(#glowCyan)"/>
+  </g>
+  <!-- Pillar L3 (Mid-Far) -->
+  <g>
+    <rect x="404" y="255" width="22" height="198" fill="url(#pillarSide)"/>
+    <rect x="394" y="255" width="10" height="198" fill="url(#pillarDark)"/>
+    <line x1="415" y1="285" x2="415" y2="352" stroke="#00e5ff" stroke-width="4" filter="url(#glowCyan)"/>
+    <!-- Pillar Info Screen -->
+    <rect x="396" y="340" width="7" height="24" fill="#081822" stroke="#00e5ff" stroke-width="0.8"/>
+    <line x1="398" y1="345" x2="401" y2="345" stroke="#00e5ff" stroke-width="1.5"/>
+    <line x1="398" y1="350" x2="401" y2="350" stroke="#ff8800" stroke-width="1.5"/>
+  </g>
+  <!-- Pillar L2 (Mid-Near) -->
+  <g>
+    <rect x="326" y="160" width="34" height="335" fill="url(#pillarSide)"/>
+    <rect x="310" y="160" width="16" height="335" fill="url(#pillarDark)"/>
+    <!-- Vertical Cyan Neon Bar -->
+    <rect x="341" y="205" x2="346" y="305" width="5" height="95" rx="2" fill="url(#cyanNeon)" filter="url(#glowCyan)"/>
+    <!-- Pillar Screen -->
+    <rect x="313" y="315" width="10" height="36" fill="#071620" stroke="#00e5ff" stroke-width="1"/>
+    <text x="318" y="330" font-family="monospace" font-size="6" fill="#00e5ff" text-anchor="middle">02</text>
+    <rect x="315" y="336" width="6" height="10" fill="#00e5ff" opacity="0.5"/>
+  </g>
+  <!-- Pillar L1 (Foreground Left) -->
+  <g>
+    <rect x="195" y="0" width="54" height="585" fill="url(#pillarSide)"/>
+    <rect x="168" y="0" width="27" height="585" fill="url(#pillarDark)"/>
+    <!-- Hazard Stripe Strip -->
+    <rect x="186" y="355" width="9" height="150" fill="url(#hazardStripes)"/>
+    <!-- Dual Vertical Neon Strips (Cyan Top, Orange Bottom) -->
+    <rect x="218" y="135" width="8" height="125" rx="3" fill="url(#cyanNeon)" filter="url(#glowCyan)"/>
+    <rect x="218" y="275" width="8" height="125" rx="3" fill="url(#orangeNeon)" filter="url(#glowOrange)"/>
+  </g>
+
+  <!-- RIGHT ROW OF PILLARS (Back to Front) -->
+  <!-- Pillar R4 (Far) -->
+  <g>
+    <rect x="655" y="318" width="15" height="114" fill="url(#pillarSide)"/>
+    <line x1="662" y1="335" x2="662" y2="382" stroke="#00e5ff" stroke-width="2.5" filter="url(#glowCyan)"/>
+  </g>
+  <!-- Pillar R3 (Mid-Far) -->
+  <g>
+    <rect x="722" y="255" width="24" height="205" fill="url(#pillarSide)"/>
+    <rect x="746" y="255" width="11" height="205" fill="url(#pillarDark)"/>
+    <line x1="734" y1="282" x2="734" y2="352" stroke="#00e5ff" stroke-width="4" filter="url(#glowCyan)"/>
+    <rect x="748" y="340" width="8" height="26" fill="#081822" stroke="#00e5ff" stroke-width="0.8"/>
+  </g>
+  <!-- Pillar R2 (Mid-Near) -->
+  <g>
+    <rect x="822" y="155" width="38" height="350" fill="url(#pillarSide)"/>
+    <rect x="860" y="155" width="18" height="350" fill="url(#pillarDark)"/>
+    <rect x="838" y="198" width="6" height="100" rx="2" fill="url(#cyanNeon)" filter="url(#glowCyan)"/>
+    <rect x="863" y="312" width="12" height="40" fill="#071620" stroke="#00e5ff" stroke-width="1"/>
+    <text x="869" y="328" font-family="monospace" font-size="6" fill="#00e5ff" text-anchor="middle">B5</text>
+  </g>
+  <!-- Pillar R1 (Foreground Right) -->
+  <g>
+    <rect x="975" y="0" width="58" height="605" fill="url(#pillarSide)"/>
+    <rect x="1033" y="0" width="28" height="605" fill="url(#pillarDark)"/>
+    <!-- Dual Vertical Neon Strips -->
+    <rect x="1000" y="125" width="8" height="130" rx="3" fill="url(#cyanNeon)" filter="url(#glowCyan)"/>
+    <rect x="1000" y="270" width="8" height="130" rx="3" fill="url(#orangeNeon)" filter="url(#glowOrange)"/>
+    <!-- Digital Bay Terminal on Pillar R1 -->
+    <rect x="1036" y="305" width="20" height="58" rx="2" fill="#06131c" stroke="#00e5ff" stroke-width="1.2"/>
+    <text x="1046" y="325" font-family="monospace" font-size="10" fill="#70f0ff" text-anchor="middle" font-weight="bold">B3</text>
+    <line x1="1040" y1="333" x2="1052" y2="333" stroke="#00e5ff" stroke-width="1.5"/>
+    <rect x="1040" y="340" width="12" height="16" fill="#00e5ff" opacity="0.35"/>
+    <!-- Orange Chevron Indicator Strip -->
+    <g stroke="#ff8800" stroke-width="2" fill="none" filter="url(#softGlow)">
+      <polyline points="1049,382 1043,388 1049,394"/>
+      <polyline points="1049,398 1043,404 1049,410"/>
+      <polyline points="1049,414 1043,420 1049,426"/>
+      <polyline points="1049,430 1043,436 1049,442"/>
+      <polyline points="1049,446 1043,452 1049,458"/>
+    </g>
+  </g>
+
+  <!-- HOLOGRAPHIC FLOATING BAY SIGNS -->
+  <g font-family="monospace" text-anchor="middle" filter="url(#softGlow)">
+    <!-- Left Wall Bay 04 -->
+    <g transform="translate(55, 365)">
+      <ellipse cx="0" cy="0" rx="28" ry="34" fill="url(#holoSignBg)"/>
+      <path d="M-18,-24 L-22,-24 L-22,24 L-18,24 M18,-24 L22,-24 L22,24 L18,24" stroke="#00e5ff" stroke-width="1.5" fill="none"/>
+      <text x="0" y="-8" font-size="9" fill="#80f2ff">BAY</text>
+      <text x="0" y="13" font-size="20" fill="#ffffff" font-weight="bold">04</text>
+    </g>
+
+    <!-- Left Wall Bay 05 -->
+    <g transform="translate(148, 375)">
+      <ellipse cx="0" cy="0" rx="22" ry="26" fill="url(#holoSignBg)"/>
+      <path d="M-14,-18 L-17,-18 L-17,18 L-14,18 M14,-18 L17,-18 L17,18 L14,18" stroke="#00e5ff" stroke-width="1.2" fill="none"/>
+      <text x="0" y="-6" font-size="7" fill="#80f2ff">BAY</text>
+      <text x="0" y="10" font-size="15" fill="#ffffff" font-weight="bold">05</text>
+    </g>
+
+    <!-- Floating Sign near Pillar L1 -->
+    <g transform="translate(212, 325)">
+      <rect x="-14" y="-22" width="28" height="44" rx="2" fill="#00e5ff" fill-opacity="0.16" stroke="#70f0ff" stroke-width="1.2"/>
+      <text x="0" y="-6" font-size="7" fill="#80f2ff">BAY</text>
+      <text x="0" y="12" font-size="16" fill="#ffffff" font-weight="bold">04</text>
+    </g>
+
+    <!-- Right Background Bay 05 -->
+    <g transform="translate(795, 355)">
+      <ellipse cx="0" cy="0" rx="18" ry="22" fill="url(#holoSignBg)"/>
+      <path d="M-12,-15 L-15,-15 L-15,15 L-12,15 M12,-15 L15,-15 L15,15 L12,15" stroke="#00e5ff" stroke-width="1" fill="none"/>
+      <text x="0" y="-5" font-size="6" fill="#80f2ff">BAY</text>
+      <text x="0" y="9" font-size="13" fill="#ffffff" font-weight="bold">05</text>
+    </g>
+
+    <!-- Floating Sign near Pillar R2 -->
+    <g transform="translate(888, 342)">
+      <rect x="-15" y="-22" width="30" height="44" rx="2" fill="#00e5ff" fill-opacity="0.16" stroke="#70f0ff" stroke-width="1.2"/>
+      <text x="0" y="-6" font-size="7" fill="#80f2ff">BAY</text>
+      <text x="0" y="12" font-size="16" fill="#ffffff" font-weight="bold">05</text>
+    </g>
+
+    <!-- Right Wall Bay 05 (Mid) -->
+    <g transform="translate(1095, 372)">
+      <ellipse cx="0" cy="0" rx="22" ry="26" fill="url(#holoSignBg)"/>
+      <path d="M-14,-18 L-17,-18 L-17,18 L-14,18 M14,-18 L17,-18 L17,18 L14,18" stroke="#00e5ff" stroke-width="1.2" fill="none"/>
+      <text x="0" y="-6" font-size="7" fill="#80f2ff">BAY</text>
+      <text x="0" y="10" font-size="15" fill="#ffffff" font-weight="bold">05</text>
+    </g>
+
+    <!-- Right Wall Bay 05 (Foreground) -->
+    <g transform="translate(1258, 360)">
+      <ellipse cx="0" cy="0" rx="28" ry="34" fill="url(#holoSignBg)"/>
+      <path d="M-18,-24 L-22,-24 L-22,24 L-18,24 M18,-24 L22,-24 L22,24 L18,24" stroke="#00e5ff" stroke-width="1.5" fill="none"/>
+      <text x="0" y="-8" font-size="9" fill="#80f2ff">BAY</text>
+      <text x="0" y="13" font-size="20" fill="#ffffff" font-weight="bold">05</text>
+    </g>
+  </g>
+
+  <!-- ==================== 6. BACKGROUND & MIDGROUND VEHICLES ==================== -->
+  <!-- Background Parked Cars (Left Row) -->
+  <g id="left-bg-cars">
+    <!-- Far Left Car 3 -->
+    <path d="M352,445 Q372,428 405,432 L428,448 L425,462 L350,462 Z" fill="#131b26" stroke="#223042" stroke-width="1"/>
+    <path d="M356,452 L422,452" stroke="#00e5ff" stroke-width="1.2" filter="url(#softGlow)"/>
+
+    <!-- Mid Left Car 2 -->
+    <path d="M275,475 Q315,442 372,448 L405,474 L398,498 L272,498 Z" fill="url(#carBodyGrad)" stroke="#26364a" stroke-width="1.2"/>
+    <path d="M308,452 Q342,448 368,464 L322,466 Z" fill="url(#glassGrad)"/>
+    <ellipse cx="386" cy="488" rx="12" ry="15" fill="#070a0f" stroke="#00e5ff" stroke-width="1.8" filter="url(#softGlow)"/>
+    <path d="M392,476 L404,480" stroke="#80f2ff" stroke-width="2" filter="url(#softGlow)"/>
+  </g>
+
+  <!-- Background Parked Cars (Right Row) -->
+  <g id="right-bg-cars">
+    <!-- Far Right Car 3 -->
+    <path d="M685,446 Q715,432 752,436 L765,455 L682,458 Z" fill="#131b26"/>
+    <line x1="686" y1="450" x2="725" y2="450" stroke="#ff7700" stroke-width="1.5" filter="url(#softGlow)"/>
+
+    <!-- Mid Right Sedan -->
+    <path d="M745,468 Q788,434 855,442 L885,468 L878,492 L742,492 Z" fill="url(#carBodyGrad)" stroke="#26364a" stroke-width="1.2"/>
+    <path d="M778,446 Q815,440 848,458 L792,460 Z" fill="url(#glassGrad)"/>
+    <ellipse cx="764" cy="482" rx="13" ry="16" fill="#070a0f" stroke="#2c3e54" stroke-width="2"/>
+    <ellipse cx="852" cy="482" rx="14" ry="16" fill="#070a0f" stroke="#2c3e54" stroke-width="2"/>
+    <path d="M746,472 L762,475" stroke="#80f2ff" stroke-width="2" filter="url(#softGlow)"/>
+
+    <!-- Right-Center Dark Supercar (behind pillar R1) -->
+    <path d="M895,515 Q955,472 1045,480 L1085,515 L1075,542 L890,542 Z" fill="url(#carBodyGrad)" stroke="#2b3d54" stroke-width="1.5"/>
+    <path d="M945,485 Q995,480 1035,502 L962,505 Z" fill="url(#glassGrad)"/>
+    <ellipse cx="922" cy="528" rx="18" ry="20" fill="#070a0f" stroke="#364c66" stroke-width="2.5"/>
+    <ellipse cx="1042" cy="528" rx="19" ry="20" fill="#070a0f" stroke="#364c66" stroke-width="2.5"/>
+    <!-- Sharp Cyan Headlight -->
+    <polygon points="896,515 916,517 908,522" fill="#85f4ff" filter="url(#glowCyan)"/>
+
+    <!-- Far Right Background SUV/Coupe (Bay 05) -->
+    <path d="M1115,485 Q1165,455 1235,462 L1265,488 L1258,512 L1110,512 Z" fill="#141d29" stroke="#253548" stroke-width="1.2"/>
+    <path d="M1275,495 Q1325,468 1376,472 L1376,525 L1270,525 Z" fill="#111822"/>
+  </g>
+
+  <!-- ==================== 7. HERO VEHICLES (LIGHTCYCLES & SUPERCARS) ==================== -->
+
+  <!-- HERO 1: MIDGROUND CYAN TRON LIGHTCYCLE (Center-Right) -->
+  <g id="cyan-lightcycle" transform="translate(815, 445)">
+    <!-- Ground Contact Shadow -->
+    <ellipse cx="55" cy="64" rx="58" ry="9" fill="#020408" opacity="0.85"/>
+    <!-- Rear Hubless Wheel -->
+    <circle cx="92" cy="46" r="19" fill="#060a0f" stroke="#1e2c3d" stroke-width="5"/>
+    <circle cx="92" cy="46" r="16" fill="none" stroke="#00e5ff" stroke-width="2.5" filter="url(#glowCyan)"/>
+    <circle cx="92" cy="46" r="9" fill="#0b131d"/>
+    <!-- Front Hubless Wheel -->
+    <circle cx="22" cy="48" r="19" fill="#060a0f" stroke="#1e2c3d" stroke-width="5"/>
+    <circle cx="22" cy="48" r="16" fill="none" stroke="#00e5ff" stroke-width="2.5" filter="url(#glowCyan)"/>
+    <circle cx="22" cy="48" r="9" fill="#0b131d"/>
+    <!-- Aerodynamic Canopy & Fairing -->
+    <path d="M16,38 Q35,14 68,18 Q85,22 98,35 L82,48 L34,48 Z" fill="url(#carBodyGrad)" stroke="#2d4057" stroke-width="1.5"/>
+    <!-- Tinted Rider Canopy -->
+    <path d="M36,23 Q54,14 72,22 L62,31 L38,31 Z" fill="url(#glassGrad)"/>
+    <!-- Glowing Cyan Tron Body Stripes -->
+    <path d="M22,35 Q48,24 88,34" fill="none" stroke="#85f4ff" stroke-width="2.5" filter="url(#glowCyan)"/>
+    <path d="M36,44 L78,44" fill="none" stroke="#00e5ff" stroke-width="2" filter="url(#glowCyan)"/>
+  </g>
+
+  <!-- HERO 2: FOREGROUND LEFT ORANGE TRON LIGHTCYCLE -->
+  <g id="orange-lightcycle-left" transform="translate(65, 455)">
+    <!-- Ground Contact Shadow -->
+    <ellipse cx="105" cy="98" rx="108" ry="15" fill="#020408" opacity="0.9"/>
+    <!-- Rear Hubless Wheel -->
+    <circle cx="42" cy="70" r="28" fill="#070b10" stroke="#1c2836" stroke-width="7"/>
+    <circle cx="42" cy="70" r="24" fill="none" stroke="#ff7700" stroke-width="3.5" filter="url(#glowOrange)"/>
+    <circle cx="42" cy="70" r="14" fill="#0a0f17"/>
+    <!-- Front Hubless Wheel -->
+    <circle cx="176" cy="72" r="29" fill="#070b10" stroke="#1c2836" stroke-width="7"/>
+    <circle cx="176" cy="72" r="25" fill="none" stroke="#ff7700" stroke-width="3.5" filter="url(#glowOrange)"/>
+    <circle cx="176" cy="72" r="14" fill="#0a0f17"/>
+    <!-- Main Chassis & Cowling -->
+    <path d="M34,54 Q68,16 125,22 Q162,26 188,52 L162,74 L58,74 Z" fill="url(#carBodyGrad)" stroke="#32465e" stroke-width="1.8"/>
+    <!-- Windscreen -->
+    <path d="M98,24 Q132,20 156,36 L124,42 L94,35 Z" fill="url(#glassGrad)"/>
+    <!-- Glowing Orange Tron Light Ribbons -->
+    <path d="M42,50 Q88,26 172,48" fill="none" stroke="#ffaa44" stroke-width="3.5" filter="url(#glowOrange)"/>
+    <path d="M68,66 L148,66 L162,56" fill="none" stroke="#ff6a00" stroke-width="2.5" filter="url(#glowOrange)"/>
+    <!-- Front Headlight Accent -->
+    <polygon points="178,46 192,52 180,55" fill="#ffd299" filter="url(#glowOrange)"/>
+  </g>
+
+  <!-- HERO 3: FOREGROUND LEFT MATTE-BLACK CYBER SUPERCAR -->
+  <g id="foreground-supercar" transform="translate(0, 480)">
+    <!-- Ground Shadow -->
+    <ellipse cx="145" cy="145" rx="175" ry="24" fill="#010204" opacity="0.95"/>
+    <!-- Main Aerodynamic Body -->
+    <path d="M-10,55 Q55,35 135,44 Q215,52 288,82 Q305,92 298,118 L265,134 L-10,138 Z" fill="url(#carBodyGrad)" stroke="#33475e" stroke-width="2"/>
+    <!-- Roofline & Windshield -->
+    <path d="M-10,45 Q45,38 95,46 L165,68 L45,74 L-10,68 Z" fill="url(#glassGrad)" stroke="#3e5673" stroke-width="1.2"/>
+    <!-- Hood Sculpting Lines -->
+    <path d="M115,68 L268,86" stroke="#28384a" stroke-width="1.5"/>
+    <path d="M85,74 L235,96" stroke="#28384a" stroke-width="1.5"/>
+    <!-- Aggressive Front Grille & Splitter -->
+    <polygon points="222,96 296,95 288,122 212,122" fill="#06090e" stroke="#243345" stroke-width="1.5"/>
+    <path d="M195,126 L295,124 L286,133 L188,134 Z" fill="#0d131c"/>
+    <!-- Jewel-Eye LED Headlight Cluster (Cyan-White) -->
+    <g filter="url(#glowCyan)">
+      <polygon points="182,82 238,88 228,95 178,90" fill="#091520" stroke="#70f0ff" stroke-width="1.2"/>
+      <circle cx="190" cy="87" r="2.2" fill="#ffffff"/>
+      <circle cx="200" cy="88" r="2.2" fill="#ffffff"/>
+      <circle cx="210" cy="89" r="2.2" fill="#ffffff"/>
+      <circle cx="220" cy="90" r="2.2" fill="#ffffff"/>
+      <circle cx="230" cy="91" r="2.2" fill="#ffffff"/>
+    </g>
+    <!-- Front Wheel Arch & Turbine Rim -->
+    <path d="M52,135 A46,48 0 1,1 144,135" fill="#04070b" stroke="#293a4f" stroke-width="3"/>
+    <ellipse cx="98" cy="128" rx="34" ry="42" fill="#090e14" stroke="#2d3f54" stroke-width="4"/>
+    <ellipse cx="98" cy="128" rx="24" ry="30" fill="none" stroke="#5ceeff" stroke-width="1.5" opacity="0.7"/>
+    <!-- Wheel Spokes -->
+    <g stroke="#3c526b" stroke-width="2.5">
+      <line x1="98" y1="98" x2="98" y2="158"/>
+      <line x1="74" y1="128" x2="122" y2="128"/>
+      <line x1="81" y1="107" x2="115" y2="149"/>
+      <line x1="81" y1="149" x2="115" y2="107"/>
+    </g>
+    <!-- Side Skirt Subtle Cyan Accent -->
+    <line x1="146" y1="130" x2="205" y2="128" stroke="#00e5ff" stroke-width="2" filter="url(#softGlow)"/>
+  </g>
+
+  <!-- HERO 4: FOREGROUND RIGHT DUAL-NEON TRON LIGHTCYCLE -->
+  <g id="hero-lightcycle-right" transform="translate(1115, 452)">
+    <!-- Ground Contact Shadow -->
+    <ellipse cx="122" cy="112" rx="125" ry="18" fill="#010306" opacity="0.92"/>
+
+    <!-- Front Hubless Wheel (Left side of bike, Glowing Cyan) -->
+    <circle cx="44" cy="80" r="33" fill="#060a0f" stroke="#1c2938" stroke-width="8"/>
+    <circle cx="44" cy="80" r="28" fill="none" stroke="#5ceeff" stroke-width="4" filter="url(#glowCyan)"/>
+    <circle cx="44" cy="80" r="16" fill="#091018" stroke="#00b8d4" stroke-width="1"/>
+
+    <!-- Rear Hubless Wheel (Right side of bike, Glowing Neon Orange) -->
+    <circle cx="208" cy="78" r="33" fill="#060a0f" stroke="#1c2938" stroke-width="8"/>
+    <circle cx="208" cy="78" r="28" fill="none" stroke="#ff8811" stroke-width="4" filter="url(#glowOrange)"/>
+    <circle cx="208" cy="78" r="16" fill="#091018" stroke="#ff6a00" stroke-width="1"/>
+
+    <!-- Sculpted Matte-Black Bodywork -->
+    <path d="M28,60 Q58,18 118,22 Q168,26 218,56 L186,84 L64,84 Z" fill="url(#carBodyGrad)" stroke="#354b63" stroke-width="2"/>
+    <!-- Lower Engine Belly Pan -->
+    <polygon points="76,68 174,68 162,88 86,88" fill="#0b1017" stroke="#243345" stroke-width="1.5"/>
+
+    <!-- Sleek Tinted Rider Canopy & Handlebars -->
+    <path d="M62,25 Q95,12 135,24 L112,38 L66,35 Z" fill="url(#glassGrad)" stroke="#5ceeff" stroke-width="1"/>
+    <line x1="68" y1="22" x2="88" y2="16" stroke="#466282" stroke-width="3" stroke-linecap="round"/>
+
+    <!-- Iconic Tron Light Ribbons (Orange Chassis Curves & Cyan Front Accent) -->
+    <path d="M36,52 Q72,32 108,38" fill="none" stroke="#70f0ff" stroke-width="3.5" filter="url(#glowCyan)"/>
+    <path d="M108,38 Q152,32 204,54" fill="none" stroke="#ff9429" stroke-width="4" filter="url(#glowOrange)"/>
+    <path d="M84,60 L122,82 L168,62" fill="none" stroke="#ff7700" stroke-width="3.5" filter="url(#glowOrange)"/>
+    <circle cx="136" cy="74" r="7" fill="none" stroke="#ff9429" stroke-width="2" filter="url(#softGlow)"/>
+
+    <!-- Glowing Cyan Headlight Visor -->
+    <polygon points="24,52 44,44 40,56" fill="#b3f7ff" filter="url(#glowCyan)"/>
+  </g>
+
+  <!-- ==================== 8. ATMOSPHERIC VIGNETTE & SCANLINE OVERLAY ==================== -->
+  <rect x="0" y="0" width="1376" height="768" fill="none" stroke="#04070c" stroke-width="12" opacity="0.6"/>
+</svg>

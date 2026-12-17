@@ -239,8 +239,12 @@ export const ParkhausScene: React.FC<ParkhausSceneProps> = ({
 
       {/* Schranken-Gehäuse & Schranken-Balken (animiert bei isBarrierOpen) */}
       <g id="parkhaus-barrier-group" {...hotspotProps('parkhaus-barrier')}>
-        {/* Unsichtbare komfortable Klickfläche entlang Schranke & Pfosten */}
-        <rect x="224" y="886" width="456" height="140" fill="transparent" />
+        {/* Komfortable Klickfläche: geschlossen über gesamte Schranke, offen nur über Gehäuse & hochgeklapptem Balken */}
+        {isBarrierOpen ? (
+          <rect x="224" y="545" width="98" height="475" fill="transparent" />
+        ) : (
+          <rect x="224" y="886" width="456" height="140" fill="transparent" />
+        )}
 
         {/* Schranken-Gehäuse (Links) */}
         <g

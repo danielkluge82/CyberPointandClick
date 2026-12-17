@@ -40,6 +40,11 @@ import {
 } from './ElevatorScene';
 import { ParkhausScene, PARKHAUS_HOTSPOTS, ParkhausHotspotId } from './ParkhausScene';
 import {
+  ParkhausInteriorScene,
+  PARKHAUS_INTERIOR_HOTSPOTS,
+  ParkhausInteriorHotspotId,
+} from './ParkhausInteriorScene';
+import {
   ApartmentScene,
   ApartmentFurnitureForegroundOverlay,
   APARTMENT_HOTSPOTS,
@@ -342,13 +347,32 @@ const PARKHAUS_OPEN_POLYGONS: Point[][] = [
     { x: 92, y: 1126 },
   ],
   [
-    { x: 280, y: 1030 },
-    { x: 356, y: 966 },
-    { x: 544, y: 966 },
-    { x: 650, y: 1030 },
+    { x: 270, y: 1030 },
+    { x: 348, y: 960 },
+    { x: 552, y: 960 },
+    { x: 655, y: 1030 },
   ],
 ];
 const PARKHAUS_START_POS: Point = { x: 450, y: 1094 };
+
+// Walkable aisle & open floor inside Parkhaus UG1 (1376x768 SVG space)
+const PARKHAUS_INTERIOR_WALKABLE_POLYGONS: Point[][] = [
+  // Center perspective drive aisle clearing inner & outer concrete pillars
+  [
+    { x: 470, y: 425 },
+    { x: 645, y: 425 },
+    { x: 965, y: 615 },
+    { x: 260, y: 615 },
+  ],
+  // Open foreground floor apron across all empty bays
+  [
+    { x: 75, y: 610 },
+    { x: 1300, y: 610 },
+    { x: 1320, y: 752 },
+    { x: 55, y: 752 },
+  ],
+];
+const PARKHAUS_INTERIOR_START_POS: Point = { x: 640, y: 710 };
 
 // Walkable floor polygons inside Kai's Apartment (1200x800 SVG space, around dining set & left sideboard)
 const APARTMENT_WALKABLE_POLYGONS: Point[][] = [
@@ -509,6 +533,10 @@ function clampToParkhausWalkable(p: Point, barrierOpen: boolean): Point {
   return clampPointToPolygons(p, barrierOpen ? PARKHAUS_OPEN_POLYGONS : PARKHAUS_SIDEWALK_POLYGONS);
 }
 
+function clampToParkhausInteriorWalkable(p: Point): Point {
+  return clampPointToPolygons(p, PARKHAUS_INTERIOR_WALKABLE_POLYGONS);
+}
+
 function clampToApartmentWalkable(p: Point): Point {
   return clampPointToPolygons(p, APARTMENT_WALKABLE_POLYGONS);
 }
@@ -643,7 +671,15 @@ function findApartmentPath(start: Point, dest: Point): Point[] {
 }
 
 type ActionVerb = 'walk' | 'use' | 'open' | 'look' | 'talk' | 'take';
-type SceneId = CityDistrictId | 'apartment' | 'cafe' | 'gasse' | 'lobby' | 'elevator' | 'parkhaus';
+type SceneId =
+  | CityDistrictId
+  | 'apartment'
+  | 'cafe'
+  | 'gasse'
+  | 'lobby'
+  | 'elevator'
+  | 'parkhaus'
+  | 'parkhaus-interior';
 
 function getVerbPrefix(verb: ActionVerb): string {
   switch (verb) {
@@ -768,6 +804,12 @@ interface ParkhausPendingAction {
   withItem?: InventoryItem['id'] | null;
 }
 
+interface ParkhausInteriorPendingAction {
+  hotspotId: ParkhausInteriorHotspotId;
+  verb: ActionVerb;
+  withItem?: InventoryItem['id'] | null;
+}
+
 interface ApartmentPendingAction {
   hotspotId: ApartmentHotspotId;
   verb: ActionVerb;
@@ -831,6 +873,13 @@ const LOCATION_META: Record<
     arrivalText:
       'Du stehst direkt vor der leuchtenden Parkhaus-Einfahrt. Über dem Tunnel pulsiert das pinke „PARKING“-Schild neben der gesicherten Schranke.',
   },
+  'parkhaus-interior': {
+    headerTitle: 'INTERIEUR · PARKDECK UG1',
+    name: 'PARKDECK UG1',
+    subtitle: 'Tiefgarage · Sektor 7 (Bucht B3)',
+    arrivalText:
+      'Du betrittst das ruhige, weitläufige Parkdeck UG1. Zwischen den glühenden Betonpfeilern liegt die gesamte Ebene frei – an Säule R1 blinkt das Terminal von Bay B3 und hinten leuchtet die Ausfahrt-Schranke.',
+  },
   hafen: {
     headerTitle: 'SZENE 02 · HAFEN-TERMINAL',
     name: 'HAFEN',
@@ -877,6 +926,7 @@ export const CyberpunkAdventure: React.FC = () => {
   const lobbyStageRef = useRef<HTMLDivElement | null>(null);
   const elevatorStageRef = useRef<HTMLDivElement | null>(null);
   const parkhausStageRef = useRef<HTMLDivElement | null>(null);
+  const parkhausInteriorStageRef = useRef<HTMLDivElement | null>(null);
   const apartmentStageRef = useRef<HTMLDivElement | null>(null);
   const playerRef = useRef<SVGSVGElement | null>(null);
 
@@ -916,6 +966,7 @@ export const CyberpunkAdventure: React.FC = () => {
   const lobbyPendingActionRef = useRef<LobbyPendingAction | null>(null);
   const elevatorPendingActionRef = useRef<ElevatorPendingAction | null>(null);
   const parkhausPendingActionRef = useRef<ParkhausPendingAction | null>(null);
+  const parkhausInteriorPendingActionRef = useRef<ParkhausInteriorPendingAction | null>(null);
   const apartmentPendingActionRef = useRef<ApartmentPendingAction | null>(null);
   const animFrameRef = useRef<number | null>(null);
   const lastStepSoundRef = useRef<number>(0);
@@ -928,6 +979,9 @@ export const CyberpunkAdventure: React.FC = () => {
   const [lobbyPlayerPos, setLobbyPlayerPos] = useState<Point>(LOBBY_START_POS);
   const [elevatorPlayerPos, setElevatorPlayerPos] = useState<Point>(ELEVATOR_START_POS);
   const [parkhausPlayerPos, setParkhausPlayerPos] = useState<Point>(PARKHAUS_START_POS);
+  const [parkhausInteriorPlayerPos, setParkhausInteriorPlayerPos] = useState<Point>(
+    PARKHAUS_INTERIOR_START_POS
+  );
   const [apartmentPlayerPos, setApartmentPlayerPos] = useState<Point>(APARTMENT_START_POS);
   // bodyFacing: 'se' = scaleX(1) (Originalkörper Süd-Ost), 'sw' = scaleX(-1) (gespiegelt Süd-West)
   const [bodyFacing, setBodyFacing] = useState<'se' | 'sw'>('se');
@@ -941,6 +995,11 @@ export const CyberpunkAdventure: React.FC = () => {
   const [lobbyWalkTarget, setLobbyWalkTarget] = useState<{ x: number; y: number; key: number } | null>(null);
   const [elevatorWalkTarget, setElevatorWalkTarget] = useState<{ x: number; y: number; key: number } | null>(null);
   const [parkhausWalkTarget, setParkhausWalkTarget] = useState<{ x: number; y: number; key: number } | null>(null);
+  const [parkhausInteriorWalkTarget, setParkhausInteriorWalkTarget] = useState<{
+    x: number;
+    y: number;
+    key: number;
+  } | null>(null);
   const [apartmentWalkTarget, setApartmentWalkTarget] = useState<{ x: number; y: number; key: number } | null>(null);
 
   // Adventure Gameplay State
@@ -957,6 +1016,8 @@ export const CyberpunkAdventure: React.FC = () => {
     ElevatorFloorId | 'O/C' | 'BUTTON' | null
   >(null);
   const [hoveredParkhausHotspot, setHoveredParkhausHotspot] = useState<ParkhausHotspotId | null>(null);
+  const [hoveredParkhausInteriorHotspot, setHoveredParkhausInteriorHotspot] =
+    useState<ParkhausInteriorHotspotId | null>(null);
   const [hoveredApartmentHotspot, setHoveredApartmentHotspot] = useState<ApartmentHotspotId | null>(null);
   const [showHotspots, setShowHotspots] = useState<boolean>(false);
 
@@ -964,6 +1025,7 @@ export const CyberpunkAdventure: React.FC = () => {
   const [isApartmentAmbientBoosted, setIsApartmentAmbientBoosted] = useState<boolean>(false);
   const [isHoloPanelOpen, setIsHoloPanelOpen] = useState<boolean>(false);
   const [isBarrierOpen, setIsBarrierOpen] = useState<boolean>(false);
+  const [isParkdeckTerminalScanned, setIsParkdeckTerminalScanned] = useState<boolean>(false);
   const [isCafeDoorOpen, setIsCafeDoorOpen] = useState<boolean>(false);
   const [isApartmentDoorOpen, setIsApartmentDoorOpen] = useState<boolean>(false);
   const [isElevatorOpen, setIsElevatorOpen] = useState<boolean>(false);
@@ -1176,6 +1238,7 @@ export const CyberpunkAdventure: React.FC = () => {
         document.getElementById('lobby-protagonist') ||
         document.getElementById('elevator-protagonist') ||
         document.getElementById('parkhaus-protagonist') ||
+        document.getElementById('parkhaus-interior-protagonist') ||
         document.getElementById('apartment-protagonist');
       if (!player) return;
 
@@ -1570,6 +1633,62 @@ export const CyberpunkAdventure: React.FC = () => {
       setWalkTarget(null);
       setHoveredParkhausHotspot(null);
     });
+  }, [runFilmTransition, transitionState.phase]);
+
+  const handleEnterParkhausInterior = useCallback(() => {
+    if (transitionState.phase !== 'none') return;
+    tronSounds.playLaserScan();
+    runFilmTransition('parkhaus-interior', () => {
+      posRef.current = { ...PARKHAUS_INTERIOR_START_POS };
+      setParkhausInteriorPlayerPos({ ...PARKHAUS_INTERIOR_START_POS });
+      targetRef.current = null;
+      waypointsRef.current = [];
+      pendingActionRef.current = null;
+      harborPendingActionRef.current = null;
+      cafePendingActionRef.current = null;
+      gassePendingActionRef.current = null;
+      lobbyPendingActionRef.current = null;
+      elevatorPendingActionRef.current = null;
+      parkhausPendingActionRef.current = null;
+      parkhausInteriorPendingActionRef.current = null;
+      bodyFacingRef.current = 'se';
+      setBodyFacing('se');
+      setGazeFacing('se');
+      setIsWalking(false);
+      setParkhausInteriorWalkTarget(null);
+      setHoveredParkhausHotspot(null);
+      setHoveredParkhausInteriorHotspot(null);
+    });
+  }, [runFilmTransition, transitionState.phase]);
+
+  const handleExitParkhausInterior = useCallback(() => {
+    if (transitionState.phase !== 'none') return;
+    tronSounds.playTick();
+    runFilmTransition(
+      'parkhaus',
+      () => {
+        const tunnelPos = { x: 450, y: 974 };
+        posRef.current = tunnelPos;
+        setParkhausPlayerPos(tunnelPos);
+        targetRef.current = null;
+        waypointsRef.current = [];
+        pendingActionRef.current = null;
+        harborPendingActionRef.current = null;
+        cafePendingActionRef.current = null;
+        gassePendingActionRef.current = null;
+        lobbyPendingActionRef.current = null;
+        elevatorPendingActionRef.current = null;
+        parkhausPendingActionRef.current = null;
+        parkhausInteriorPendingActionRef.current = null;
+        bodyFacingRef.current = 'se';
+        setBodyFacing('se');
+        setGazeFacing('se');
+        setIsWalking(false);
+        setParkhausWalkTarget(null);
+        setHoveredParkhausInteriorHotspot(null);
+      },
+      'Du fährst die Rampe wieder hinauf zur Parkhaus-Einfahrt.'
+    );
   }, [runFilmTransition, transitionState.phase]);
 
   const handleEnterApartment = useCallback(() => {
@@ -2588,20 +2707,30 @@ export const CyberpunkAdventure: React.FC = () => {
         applyPlayerDomState(false, bodyFacingRef.current, targetGaze);
       }
 
+      const openParkhausBarrier = (reasonText: string) => {
+        if (isBarrierOpen) {
+          tronSounds.playTick(720);
+          setDialogSpeaker('PARKHAUS // SCHRANKE');
+          setDialogText('Die Parkhaus-Schranke steht bereits oben – du kannst jetzt einfach in den Tunnel gehen!');
+          return;
+        }
+        tronSounds.playServoOpen();
+        setIsBarrierOpen(true);
+        setDialogSpeaker('SYSTEM // PARKDECK');
+        setDialogText(reasonText);
+      };
+
       if (action.withItem) {
         const usedItem = action.withItem;
         setSelectedItemId(null);
-        if (action.hotspotId === 'parkhaus-barrier' && usedItem === 'opto-cable') {
-          if (isBarrierOpen) {
-            tronSounds.playTick(700);
-            setDialogSpeaker('PARKHAUS // SCHRANKE');
-            setDialogText('Die Parkhaus-Schranke steht bereits oben.');
-          } else {
-            tronSounds.playServoOpen();
-            setIsBarrierOpen(true);
-            setDialogSpeaker('SYSTEM // PARKDECK');
-            setDialogText(
+        if (action.hotspotId === 'parkhaus-barrier') {
+          if (usedItem === 'opto-cable') {
+            openParkhausBarrier(
               'Klick! Du verbindest das Opto-Kabel direkt mit dem Schranken-Gehäuse. Der cyan-pinke Schrankenbaum schwenkt surrend nach oben und gibt den Tunnel frei!'
+            );
+          } else {
+            openParkhausBarrier(
+              `Du setzt „${INVENTORY_ITEMS[usedItem].name}“ am Schaltkasten an – der Wartungskontakt löst aus, und der cyan-pinke Schrankenbaum klappt surrend nach oben!`
             );
           }
           return;
@@ -2634,7 +2763,7 @@ export const CyberpunkAdventure: React.FC = () => {
             setDialogText(
               isBarrierOpen
                 ? 'Die cyan-pinke Schranke steht senkrecht offen – der Wartungs-Port leuchtet stabil grün-cyan.'
-                : 'Eine massive Schranke mit cyan-pinken Leuchtsegmenten. Am Schaltkasten links fehlt die Relais-Brücke über ein Opto-Kabel.'
+                : 'Eine massive Schranke mit cyan-pinken Leuchtsegmenten. Am Schaltkasten links sitzt ein manueller Wartungs-Schalter.'
             );
             break;
           case 'parkhaus-tunnel':
@@ -2659,6 +2788,12 @@ export const CyberpunkAdventure: React.FC = () => {
       }
 
       if (action.verb === 'talk') {
+        if (action.hotspotId === 'parkhaus-barrier') {
+          openParkhausBarrier(
+            'Piep! Auf dein Kommando springt die Notfall-Sprachfreigabe des Scanners an – die cyan-pinke Schranke klappt hoch und gibt den Tunnel frei!'
+          );
+          return;
+        }
         tronSounds.playTick(560);
         setDialogSpeaker('KAI // SPRECHEN');
         setDialogText(
@@ -2668,6 +2803,12 @@ export const CyberpunkAdventure: React.FC = () => {
       }
 
       if (action.verb === 'take') {
+        if (action.hotspotId === 'parkhaus-barrier') {
+          openParkhausBarrier(
+            'Beim Anpacken am Schrankenbaum rastet das Gegengewicht aus – surrend klappt die Schranke hoch und macht die Einfahrt frei!'
+          );
+          return;
+        }
         tronSounds.playError();
         setDialogSpeaker('KAI // NEHMEN');
         setDialogText(
@@ -2682,24 +2823,11 @@ export const CyberpunkAdventure: React.FC = () => {
             handleExitParkhaus();
             break;
           case 'parkhaus-barrier':
-            if (isBarrierOpen) {
-              tronSounds.playTick(720);
-              setDialogSpeaker('PARKHAUS // SCHRANKE');
-              setDialogText('Die Schranke ist bereits geöffnet – klicke in den Tunnel, um hineinzugehen!');
-            } else if (inventory.includes('opto-cable')) {
-              tronSounds.playServoOpen();
-              setIsBarrierOpen(true);
-              setDialogSpeaker('SYSTEM // PARKDECK');
-              setDialogText(
-                'Du schließt dein Opto-Kabel am Schaltkasten an – der cyan-pinke Schrankenbaum schwenkt surrend nach oben!'
-              );
-            } else {
-              tronSounds.playError();
-              setDialogSpeaker('SCANNER // PARKDECK');
-              setDialogText(
-                'Die Schranke klemmt elektronisch – ohne ein passendes Opto-Kabel für das Relais rührt sie sich nicht.'
-              );
-            }
+            openParkhausBarrier(
+              inventory.includes('opto-cable')
+                ? 'Du schließt dein Opto-Kabel am Schaltkasten an – der cyan-pinke Schrankenbaum schwenkt surrend nach oben!'
+                : 'Du betätigst die Entriegelung am Schranken-Gehäuse – der cyan-pinke Schrankenbaum klappt surrend nach oben und gibt den Tunnel frei!'
+            );
             break;
           case 'parkhaus-side-door':
             tronSounds.playError();
@@ -2721,40 +2849,21 @@ export const CyberpunkAdventure: React.FC = () => {
           handleExitParkhaus();
           break;
         case 'parkhaus-barrier':
-          if (isBarrierOpen) {
-            tronSounds.playTick(700);
-            setDialogSpeaker('PARKHAUS // SCHRANKE');
-            setDialogText(
-              'Die Schranke steht schon offen. Du kannst jetzt direkt in den Tunnel spazieren!'
-            );
-          } else if (inventory.includes('opto-cable')) {
-            tronSounds.playServoOpen();
-            setIsBarrierOpen(true);
-            setDialogSpeaker('SYSTEM // PARKDECK');
-            setDialogText(
-              'Klick! Du verbindest das Opto-Kabel mit dem Schaltkasten. Die Neon-Schranke fährt nach oben und gibt den Tunnel frei!'
-            );
-          } else {
-            tronSounds.playError();
-            setDialogSpeaker('SCANNER // PARKDECK');
-            setDialogText(
-              'FEHLER: Relais-Verbindung unterbrochen. Ein passendes Opto-Kabel fehlt (schau mal an der Straßenlaterne in Downtown!).'
-            );
-          }
+          openParkhausBarrier(
+            inventory.includes('opto-cable')
+              ? 'Klick! Du verbindest das Opto-Kabel mit dem Schaltkasten. Die Neon-Schranke fährt nach oben und gibt den Tunnel frei!'
+              : 'Du drückst den Wartungs-Schalter am Schranken-Gehäuse – klack, die cyan-pinke Schranke schwenkt nach oben und gibt den Tunnel frei!'
+          );
           break;
         case 'parkhaus-tunnel':
           if (!isBarrierOpen) {
             tronSounds.playError();
             setDialogSpeaker('PARKHAUS // EINFAHRT');
             setDialogText(
-              'Die geschlossene cyan-pinke Schranke versperrt noch den Tunnel. Öffne zuerst den Schrankenbaum links!'
+              'Die geschlossene cyan-pinke Schranke versperrt noch den Tunnel. Mach zuerst etwas mit der Schranke links, damit sie hochklappt!'
             );
           } else {
-            tronSounds.playLaserScan();
-            setDialogSpeaker('TIEF-TUNNEL // PARKDECK');
-            setDialogText(
-              'Du stehst mitten im leuchtenden Einfahrtstunnel! Dahinter geht es hinab ins Parkdeck – das bauen wir als nächstes Kapitel aus.'
-            );
+            handleEnterParkhausInterior();
           }
           break;
         case 'parkhaus-sign':
@@ -2773,7 +2882,101 @@ export const CyberpunkAdventure: React.FC = () => {
           break;
       }
     },
-    [applyPlayerDomState, handleExitParkhaus, inventory, isBarrierOpen]
+    [applyPlayerDomState, handleEnterParkhausInterior, handleExitParkhaus, inventory, isBarrierOpen]
+  );
+
+  const executeParkhausInteriorHotspotAction = useCallback(
+    (action: ParkhausInteriorPendingAction) => {
+      const hotspot = PARKHAUS_INTERIOR_HOTSPOTS.find((h) => h.id === action.hotspotId);
+      if (hotspot) {
+        const targetGaze: 'se' | 'sw' = hotspot.faceDirection === 'right' ? 'se' : 'sw';
+        setGazeFacing(targetGaze);
+        applyPlayerDomState(false, bodyFacingRef.current, targetGaze);
+      }
+
+      if (action.withItem) {
+        const usedItem = action.withItem;
+        setSelectedItemId(null);
+        if (action.hotspotId === 'parkdeck-terminal') {
+          tronSounds.playHologramBoot();
+          setIsParkdeckTerminalScanned(true);
+          setDialogSpeaker('BAY B3 // TERMINAL');
+          setDialogText(
+            usedItem === 'opto-cable'
+              ? 'Du verbindest dein Opto-Kabel mit dem B3-Terminal: Im Parkdeck-Log taucht ein unautorisierter Zugang zu Bucht B3 (02:14 Uhr) auf!'
+              : `Du hältst „${INVENTORY_ITEMS[usedItem].name}“ ans Lesefeld von Terminal B3 – der Status springt kurz auf Diagnose und speichert den letzten Fahrzeug-Scan.`
+          );
+          return;
+        }
+        tronSounds.playError();
+        setDialogSpeaker('KAI // PARKDECK UG1');
+        setDialogText(
+          `„${INVENTORY_ITEMS[usedItem].name}“ bringt bei „${hotspot?.label ?? 'dieser Stelle'}“ nichts.`
+        );
+        return;
+      }
+
+      if (action.verb === 'walk') {
+        tronSounds.playTick(540);
+        return;
+      }
+
+      if (action.verb === 'look') {
+        tronSounds.playTick(740);
+        setDialogSpeaker('KAI // ANALYSE');
+        switch (action.hotspotId) {
+          case 'parkdeck-exit-barrier':
+            setDialogText(
+              'Die schmale Ausfahrt-Schranke am Ende der Perspektivgasse führt zurück nach oben zur Parkhaus-Einfahrt.'
+            );
+            break;
+          case 'parkdeck-terminal':
+            setDialogText(
+              isParkdeckTerminalScanned
+                ? 'Das Terminal an Säule R1 zeigt bereits aktive Bucht-B3-Logs: Jemand hat kurz nach Mitternacht eine Diagnosekapsel hier umgeladen.'
+                : 'Das digitale Bay-Terminal „B3“ an der vorderen rechten Säule R1. Eine Status-Anzeige wartet auf eine Eingabe.'
+            );
+            break;
+        }
+        return;
+      }
+
+      if (action.verb === 'talk') {
+        tronSounds.playTick(560);
+        setDialogSpeaker('KAI // SPRECHEN');
+        setDialogText(
+          'Deine Stimme hallt zwischen den massiven Betonpfeilern von UG1 wider – abgesehen vom Brummen der Neonröhren rührt sich niemand.'
+        );
+        return;
+      }
+
+      if (action.verb === 'take') {
+        tronSounds.playError();
+        setDialogSpeaker('KAI // NEHMEN');
+        setDialogText(
+          `„${hotspot?.label ?? 'Das'}“ lässt sich im Parkdeck nicht einfach einstecken.`
+        );
+        return;
+      }
+
+      // Open / Use
+      switch (action.hotspotId) {
+        case 'parkdeck-exit-barrier':
+          handleExitParkhausInterior();
+          break;
+        case 'parkdeck-terminal':
+          tronSounds.playHologramBoot();
+          setIsParkdeckTerminalScanned((prev) => !prev);
+          setDialogSpeaker('BAY B3 // TERMINAL');
+          setDialogText(
+            !isParkdeckTerminalScanned
+              ? 'Terminal B3 aktiviert: Letzter Parkschein-Ping gehört zu Elizas Kurier-Drone – Route führte von Bucht B3 direkt Richtung Konzern-Viertel!'
+              : 'Du schließt das Diagnose-Overlay von Bucht B3 wieder.'
+          );
+          break;
+      }
+    },
+    [applyPlayerDomState, handleExitParkhausInterior, isParkdeckTerminalScanned]
   );
 
   const executeCafeHotspotAction = useCallback(
@@ -3744,7 +3947,7 @@ export const CyberpunkAdventure: React.FC = () => {
       if (withItem) {
         setSelectedItemId(null);
 
-        if (hotspotId === 'parking-barrier' && withItem === 'opto-cable') {
+        if (hotspotId === 'parking-barrier') {
           if (isBarrierOpen) {
             tronSounds.playBeep();
             setDialogSpeaker('KAI // PROTAGONIST');
@@ -3754,7 +3957,9 @@ export const CyberpunkAdventure: React.FC = () => {
             setIsBarrierOpen(true);
             setDialogSpeaker('SYSTEM // PARKDECK');
             setDialogText(
-              'Klick! Du verbindest das Opto-Kabel mit dem Wartungs-Port. Die Neon-Schranke surrt nach oben und gibt den Weg ins Parkhaus frei!'
+              withItem === 'opto-cable'
+                ? 'Klick! Du verbindest das Opto-Kabel mit dem Wartungs-Port. Die Neon-Schranke surrt nach oben und gibt den Weg ins Parkhaus frei!'
+                : `Du setzt „${INVENTORY_ITEMS[withItem].name}“ am Schranken-Scanner an – der Mechanismus löst aus und die Neon-Schranke schwenkt nach oben!`
             );
           }
           return;
@@ -4246,18 +4451,14 @@ export const CyberpunkAdventure: React.FC = () => {
               tronSounds.playTick(720);
               setDialogSpeaker('KAI // ÖFFNEN');
               setDialogText('Die Parkhaus-Schranke steht bereits offen.');
-            } else if (inventory.includes('opto-cable')) {
+            } else {
               tronSounds.playServoOpen();
               setIsBarrierOpen(true);
               setDialogSpeaker('SYSTEM // PARKDECK');
               setDialogText(
-                'Du schließt dein Opto-Kabel am Wartungs-Port an und öffnest damit die Neon-Schranke!'
-              );
-            } else {
-              tronSounds.playError();
-              setDialogSpeaker('SCANNER // PARKDECK');
-              setDialogText(
-                'Die Schranke blockiert mechanisch – ohne überbrücktes Relais-Kabel lässt sie sich nicht öffnen.'
+                inventory.includes('opto-cable')
+                  ? 'Du schließt dein Opto-Kabel am Wartungs-Port an und öffnest damit die Neon-Schranke!'
+                  : 'Du betätigst die manuelle Notentriegelung am Scanner-Pfosten – die Neon-Schranke klappt nach oben!'
               );
             }
             break;
@@ -4717,12 +4918,13 @@ export const CyberpunkAdventure: React.FC = () => {
         const isLobby = loc === 'lobby';
         const isElevator = loc === 'elevator';
         const isParkhaus = loc === 'parkhaus';
+        const isParkhausInterior = loc === 'parkhaus-interior';
         const isApartment = loc === 'apartment';
         const speed = isHarbor
           ? 95
           : isCafe
           ? 175
-          : isParkhaus || isApartment
+          : isParkhaus || isParkhausInterior || isApartment
           ? 225
           : isGasse || isLobby || isElevator
           ? 185
@@ -4743,6 +4945,8 @@ export const CyberpunkAdventure: React.FC = () => {
             setElevatorPlayerPos(posRef.current);
           } else if (isParkhaus) {
             setParkhausPlayerPos(posRef.current);
+          } else if (isParkhausInterior) {
+            setParkhausInteriorPlayerPos(posRef.current);
           } else if (isApartment) {
             setApartmentPlayerPos(posRef.current);
           } else {
@@ -4794,6 +4998,10 @@ export const CyberpunkAdventure: React.FC = () => {
               const action = parkhausPendingActionRef.current;
               parkhausPendingActionRef.current = null;
               executeParkhausHotspotAction(action);
+            } else if (isParkhausInterior && parkhausInteriorPendingActionRef.current) {
+              const action = parkhausInteriorPendingActionRef.current;
+              parkhausInteriorPendingActionRef.current = null;
+              executeParkhausInteriorHotspotAction(action);
             } else if (isApartment && apartmentPendingActionRef.current) {
               const action = apartmentPendingActionRef.current;
               apartmentPendingActionRef.current = null;
@@ -4805,6 +5013,7 @@ export const CyberpunkAdventure: React.FC = () => {
               !isLobby &&
               !isElevator &&
               !isParkhaus &&
+              !isParkhausInterior &&
               !isApartment &&
               pendingActionRef.current
             ) {
@@ -4830,6 +5039,8 @@ export const CyberpunkAdventure: React.FC = () => {
             setElevatorPlayerPos(next);
           } else if (isParkhaus) {
             setParkhausPlayerPos(next);
+          } else if (isParkhausInterior) {
+            setParkhausInteriorPlayerPos(next);
           } else if (isApartment) {
             setApartmentPlayerPos(next);
           } else {
@@ -4949,6 +5160,7 @@ export const CyberpunkAdventure: React.FC = () => {
     executeLobbyHotspotAction,
     executeElevatorHotspotAction,
     executeParkhausHotspotAction,
+    executeParkhausInteriorHotspotAction,
   ]);
 
   // Convert mouse click on stage into 1000x850 SVG coordinates
@@ -5105,6 +5317,15 @@ export const CyberpunkAdventure: React.FC = () => {
     const rect = parkhausStageRef.current.getBoundingClientRect();
     const x = 45 + ((e.clientX - rect.left) / rect.width) * 810;
     const y = 60 + ((e.clientY - rect.top) / rect.height) * 1080;
+    return { x, y };
+  };
+
+  // Convert mouse click on Parkhaus Interior stage into 1376x768 SVG coordinates
+  const getParkhausInteriorStageCoords = (e: React.MouseEvent): Point | null => {
+    if (!parkhausInteriorStageRef.current) return null;
+    const rect = parkhausInteriorStageRef.current.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 1376;
+    const y = ((e.clientY - rect.top) / rect.height) * 768;
     return { x, y };
   };
 
@@ -5287,6 +5508,34 @@ export const CyberpunkAdventure: React.FC = () => {
     targetRef.current = dest;
 
     setParkhausWalkTarget({ x: dest.x, y: dest.y, key: Date.now() });
+
+    const dx = dest.x - curr.x;
+    const moveBodyDir: 'se' | 'sw' = dx >= 0 ? 'se' : 'sw';
+    bodyFacingRef.current = moveBodyDir;
+    setBodyFacing(moveBodyDir);
+    setGazeFacing(moveBodyDir);
+    setIsWalking(true);
+    applyPlayerDomState(true, moveBodyDir, moveBodyDir);
+  };
+
+  const walkToParkhausInteriorPoint = (
+    rawPoint: Point,
+    pending?: ParkhausInteriorPendingAction
+  ) => {
+    const dest = clampToParkhausInteriorWalkable(rawPoint);
+    const curr = posRef.current;
+    pendingActionRef.current = null;
+    harborPendingActionRef.current = null;
+    cafePendingActionRef.current = null;
+    gassePendingActionRef.current = null;
+    lobbyPendingActionRef.current = null;
+    elevatorPendingActionRef.current = null;
+    parkhausPendingActionRef.current = null;
+    parkhausInteriorPendingActionRef.current = pending || null;
+    waypointsRef.current = [];
+    targetRef.current = dest;
+
+    setParkhausInteriorWalkTarget({ x: dest.x, y: dest.y, key: Date.now() });
 
     const dx = dest.x - curr.x;
     const moveBodyDir: 'se' | 'sw' = dx >= 0 ? 'se' : 'sw';
@@ -5483,6 +5732,17 @@ export const CyberpunkAdventure: React.FC = () => {
     if (!pt) return;
     tronSounds.playTick(520);
     walkToParkhausPoint(pt);
+  };
+
+  const handleParkhausInteriorStageClick = (e: React.MouseEvent) => {
+    if (currentLocation !== 'parkhaus-interior' || transitionState.phase !== 'none') return;
+    if (selectedItemId) {
+      setSelectedItemId(null);
+    }
+    const pt = getParkhausInteriorStageCoords(e);
+    if (!pt) return;
+    tronSounds.playTick(520);
+    walkToParkhausInteriorPoint(pt);
   };
 
   const handleApartmentStageClick = (e: React.MouseEvent) => {
@@ -5690,7 +5950,7 @@ export const CyberpunkAdventure: React.FC = () => {
     };
 
     const targetStandPoint =
-      id === 'parkhaus-tunnel' && isBarrierOpen ? { x: 450, y: 976 } : hotspot.standPoint;
+      id === 'parkhaus-tunnel' && isBarrierOpen ? { x: 450, y: 966 } : hotspot.standPoint;
 
     const dist = Math.hypot(
       targetStandPoint.x - posRef.current.x,
@@ -5707,6 +5967,34 @@ export const CyberpunkAdventure: React.FC = () => {
   const handleParkhausHotspotContextMenu = (id: ParkhausHotspotId) => {
     if (transitionState.phase !== 'none') return;
     executeParkhausHotspotAction({ hotspotId: id, verb: 'look' });
+  };
+
+  const handleParkhausInteriorHotspotClick = (id: ParkhausInteriorHotspotId) => {
+    if (transitionState.phase !== 'none') return;
+    const hotspot = PARKHAUS_INTERIOR_HOTSPOTS.find((h) => h.id === id);
+    if (!hotspot) return;
+
+    const action: ParkhausInteriorPendingAction = {
+      hotspotId: id,
+      verb: activeVerb,
+      withItem: selectedItemId,
+    };
+
+    const dist = Math.hypot(
+      hotspot.standPoint.x - posRef.current.x,
+      hotspot.standPoint.y - posRef.current.y
+    );
+
+    if (dist < 22) {
+      executeParkhausInteriorHotspotAction(action);
+    } else {
+      walkToParkhausInteriorPoint(hotspot.standPoint, action);
+    }
+  };
+
+  const handleParkhausInteriorHotspotContextMenu = (id: ParkhausInteriorHotspotId) => {
+    if (transitionState.phase !== 'none') return;
+    executeParkhausInteriorHotspotAction({ hotspotId: id, verb: 'look' });
   };
 
   const handleApartmentHotspotClick = (id: ApartmentHotspotId) => {
@@ -6045,6 +6333,7 @@ export const CyberpunkAdventure: React.FC = () => {
     | 'cafe'
     | 'gasse'
     | 'parkhaus'
+    | 'parkhaus-interior'
     | 'hafen';
 
   const QUICK_JUMP_SCENES: Array<{ id: QuickJumpSceneId; label: string; shortLabel: string }> = [
@@ -6055,7 +6344,8 @@ export const CyberpunkAdventure: React.FC = () => {
     { id: 'cafe', label: '05 · Cyber-Café', shortLabel: 'Cyber-Café' },
     { id: 'gasse', label: '06 · Seitengasse', shortLabel: 'Seitengasse' },
     { id: 'parkhaus', label: '07 · Parkhaus-Einfahrt', shortLabel: 'Parkhaus' },
-    { id: 'hafen', label: '08 · Hafen-Terminal', shortLabel: 'Hafen' },
+    { id: 'parkhaus-interior', label: '08 · Parkdeck (Innen)', shortLabel: 'Parkdeck' },
+    { id: 'hafen', label: '09 · Hafen-Terminal', shortLabel: 'Hafen' },
   ];
 
   const handleQuickJumpScene = (targetScene: QuickJumpSceneId) => {
@@ -6088,6 +6378,7 @@ export const CyberpunkAdventure: React.FC = () => {
     lobbyPendingActionRef.current = null;
     elevatorPendingActionRef.current = null;
     parkhausPendingActionRef.current = null;
+    parkhausInteriorPendingActionRef.current = null;
     apartmentPendingActionRef.current = null;
 
     setWalkTarget(null);
@@ -6097,6 +6388,7 @@ export const CyberpunkAdventure: React.FC = () => {
     setLobbyWalkTarget(null);
     setElevatorWalkTarget(null);
     setParkhausWalkTarget(null);
+    setParkhausInteriorWalkTarget(null);
     setApartmentWalkTarget(null);
 
     setHoveredHotspot(null);
@@ -6107,6 +6399,7 @@ export const CyberpunkAdventure: React.FC = () => {
     setHoveredElevatorHotspot(null);
     setHoveredElevatorPanelControl(null);
     setHoveredParkhausHotspot(null);
+    setHoveredParkhausInteriorHotspot(null);
     setHoveredApartmentHotspot(null);
 
     let startPoint: Point = { ...APARTMENT_START_POS };
@@ -6149,6 +6442,10 @@ export const CyberpunkAdventure: React.FC = () => {
         startPoint = { ...PARKHAUS_START_POS };
         setParkhausPlayerPos(startPoint);
         break;
+      case 'parkhaus-interior':
+        startPoint = { ...PARKHAUS_INTERIOR_START_POS };
+        setParkhausInteriorPlayerPos(startPoint);
+        break;
       case 'hafen':
         startPoint = { ...HARBOR_START_POS };
         setHarborPlayerPos(startPoint);
@@ -6188,6 +6485,7 @@ export const CyberpunkAdventure: React.FC = () => {
     lobbyPendingActionRef.current = null;
     elevatorPendingActionRef.current = null;
     parkhausPendingActionRef.current = null;
+    parkhausInteriorPendingActionRef.current = null;
     apartmentPendingActionRef.current = null;
     posRef.current = { ...APARTMENT_START_POS };
     setPlayerPos({ x: 485, y: 580 });
@@ -6197,6 +6495,7 @@ export const CyberpunkAdventure: React.FC = () => {
     setLobbyPlayerPos({ ...LOBBY_START_POS });
     setElevatorPlayerPos({ ...ELEVATOR_START_POS });
     setParkhausPlayerPos({ ...PARKHAUS_START_POS });
+    setParkhausInteriorPlayerPos({ ...PARKHAUS_INTERIOR_START_POS });
     setApartmentPlayerPos({ ...APARTMENT_START_POS });
     bodyFacingRef.current = 'se';
     setBodyFacing('se');
@@ -6210,6 +6509,7 @@ export const CyberpunkAdventure: React.FC = () => {
     setLobbyWalkTarget(null);
     setElevatorWalkTarget(null);
     setParkhausWalkTarget(null);
+    setParkhausInteriorWalkTarget(null);
     setApartmentWalkTarget(null);
     setHoveredHarborHotspot(null);
     setHoveredCafeHotspot(null);
@@ -6218,12 +6518,14 @@ export const CyberpunkAdventure: React.FC = () => {
     setHoveredElevatorHotspot(null);
     setHoveredElevatorPanelControl(null);
     setHoveredParkhausHotspot(null);
+    setHoveredParkhausInteriorHotspot(null);
     setHoveredApartmentHotspot(null);
     setIsApartmentAmbientBoosted(false);
     setIsHoloPanelOpen(false);
     setInventory([]);
     setSelectedItemId(null);
     setIsBarrierOpen(false);
+    setIsParkdeckTerminalScanned(false);
     setIsCafeDoorOpen(false);
     setIsApartmentDoorOpen(false);
     setIsElevatorOpen(false);
@@ -6342,6 +6644,11 @@ export const CyberpunkAdventure: React.FC = () => {
     Math.min(1.12, 0.58 + ((parkhausPlayerPos.y - 966) / 160) * 0.54)
   );
 
+  const parkhausInteriorDepthScale = Math.max(
+    0.22,
+    Math.min(1.08, 0.22 + ((parkhausInteriorPlayerPos.y - 425) / 320) * 0.86)
+  );
+
   const apartmentDepthScale = Math.max(
     0.86,
     Math.min(1.12, 0.86 + ((apartmentPlayerPos.y - 568) / 214) * 0.26)
@@ -6373,6 +6680,10 @@ export const CyberpunkAdventure: React.FC = () => {
 
   const hoveredParkhausHotspotDef = hoveredParkhausHotspot
     ? PARKHAUS_HOTSPOTS.find((h) => h.id === hoveredParkhausHotspot)
+    : null;
+
+  const hoveredParkhausInteriorHotspotDef = hoveredParkhausInteriorHotspot
+    ? PARKHAUS_INTERIOR_HOTSPOTS.find((h) => h.id === hoveredParkhausInteriorHotspot)
     : null;
 
   const hoveredApartmentHotspotDef = hoveredApartmentHotspot
@@ -6496,6 +6807,10 @@ export const CyberpunkAdventure: React.FC = () => {
                 ? `Parkhaus Pos: (${Math.round(parkhausPlayerPos.x)}, ${Math.round(parkhausPlayerPos.y)}) · ${
                     isWalking ? 'LÄUFT' : 'BEREIT'
                   }`
+                : currentLocation === 'parkhaus-interior'
+                ? `Parkdeck UG1 · Pos: (${Math.round(parkhausInteriorPlayerPos.x)}, ${Math.round(
+                    parkhausInteriorPlayerPos.y
+                  )}) · ${isWalking ? 'LÄUFT' : 'BEREIT'}`
                 : currentLocation === 'apartment'
                 ? `Apartment 3B · Pos: (${Math.round(apartmentPlayerPos.x)}, ${Math.round(
                     apartmentPlayerPos.y
@@ -7409,6 +7724,10 @@ export const CyberpunkAdventure: React.FC = () => {
                     ? `Wähle Ziel für: ${INVENTORY_ITEMS[selectedItemId].name}`
                     : hoveredParkhausHotspotDef?.id === 'parkhaus-exit' && activeVerb === 'use'
                     ? 'Verlassen: Zurück nach Downtown'
+                    : hoveredParkhausHotspotDef?.id === 'parkhaus-barrier' && !isBarrierOpen && activeVerb === 'use'
+                    ? 'Öffnen: Parkhaus-Schranke & Scanner'
+                    : hoveredParkhausHotspotDef?.id === 'parkhaus-tunnel' && isBarrierOpen && (activeVerb === 'use' || activeVerb === 'walk')
+                    ? 'Hineingehen: Parkhaus-Einfahrt (Tunnel)'
                     : `${getVerbPrefix(activeVerb)}: ${hoveredParkhausHotspotDef!.label}`}
                 </div>
               )}
@@ -7429,6 +7748,69 @@ export const CyberpunkAdventure: React.FC = () => {
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Zurück nach Downtown</span>
+                </button>
+              </div>
+            </div>
+          ) : currentLocation === 'parkhaus-interior' ? (
+            <div
+              onClick={handleParkhausInteriorStageClick}
+              className="relative w-full h-full bg-[#05080c] flex items-center justify-center cursor-crosshair"
+            >
+              <div ref={parkhausInteriorStageRef} className="relative w-full aspect-[1376/768]">
+                <ParkhausInteriorScene
+                  showHotspots={showHotspots}
+                  hoveredHotspot={hoveredParkhausInteriorHotspot}
+                  isTerminalScanned={isParkdeckTerminalScanned}
+                  onHotspotHover={setHoveredParkhausInteriorHotspot}
+                  onHotspotClick={handleParkhausInteriorHotspotClick}
+                  onHotspotContextMenu={handleParkhausInteriorHotspotContextMenu}
+                  walkTarget={parkhausInteriorWalkTarget}
+                />
+                {/* Walkable Protagonist inside Parkhaus UG1 (1376x768 SVG space) */}
+                <div
+                  className="absolute pointer-events-none z-20"
+                  style={{
+                    left: `${(parkhausInteriorPlayerPos.x / 1376) * 100}%`,
+                    top: `${(parkhausInteriorPlayerPos.y / 768) * 100}%`,
+                    width: `${(110 / 1376) * 100}%`,
+                    height: `${(220 / 768) * 100}%`,
+                    transform: `translate(-51.25%, -94.06%) scale(${parkhausInteriorDepthScale})`,
+                    transformOrigin: '51.25% 94.06%',
+                  }}
+                >
+                  <Protagonist ref={playerRef} id="parkhaus-interior-protagonist" />
+                </div>
+              </div>
+
+              {(hoveredParkhausInteriorHotspotDef || selectedItemId) && (
+                <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 pointer-events-none px-3.5 py-1.5 rounded-lg bg-[#040914]/95 border border-cyan-400/70 text-xs font-mono-code text-cyan-100 shadow-[0_0_16px_rgba(0,240,255,0.3)] whitespace-nowrap">
+                  {selectedItemId && hoveredParkhausInteriorHotspotDef
+                    ? `Benutze ${INVENTORY_ITEMS[selectedItemId].name} mit ${hoveredParkhausInteriorHotspotDef.label}`
+                    : selectedItemId
+                    ? `Wähle Ziel für: ${INVENTORY_ITEMS[selectedItemId].name}`
+                    : hoveredParkhausInteriorHotspotDef?.id === 'parkdeck-exit-barrier' &&
+                      (activeVerb === 'use' || activeVerb === 'open' || activeVerb === 'walk')
+                    ? 'Ausgang: Zurück zur Parkhaus-Einfahrt'
+                    : `${getVerbPrefix(activeVerb)}: ${hoveredParkhausInteriorHotspotDef!.label}`}
+                </div>
+              )}
+
+              {/* Top-left Parkdeck Badge & Exit Button */}
+              <div className="absolute top-3 left-3 right-3 z-30 flex items-center justify-between gap-3 pointer-events-none">
+                <div className="px-3 py-1.5 rounded-lg border border-cyan-400/40 bg-[#040914]/85 backdrop-blur-sm text-xs font-mono-code text-cyan-200">
+                  <span className="font-orbitron font-bold text-white mr-2">PARKDECK // UG1</span>
+                  <span className="text-cyan-400">Bucht B3 · Sektor 7</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleExitParkhausInterior();
+                  }}
+                  className="pointer-events-auto flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-cyan-400/70 bg-[#050d1c]/90 hover:bg-cyan-950/90 hover:border-white text-cyan-100 text-xs font-orbitron font-bold tracking-wider transition-colors cursor-pointer shadow-[0_0_14px_rgba(0,242,255,0.28)]"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Zurück zur Einfahrt</span>
                 </button>
               </div>
             </div>
